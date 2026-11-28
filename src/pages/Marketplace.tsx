@@ -1,7 +1,7 @@
 import LargeTitle from '@/components/LargeTitle';
 import EmptyState from '@/components/EmptyState';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Plus, MapPin, Phone, Mail, Shapes } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Plus, MapPin, Phone, Mail, Shapes, LayoutGrid } from 'lucide-react';
 import { MARKETPLACE_CATEGORIES, getMarketplaceCategory } from '@/lib/marketplaceCategories';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -95,12 +95,15 @@ const Marketplace = () => {
         <div className="flex gap-2 overflow-x-auto px-4 scroll-px-4 pt-2 pb-7 -mt-2 -mb-6 scrollbar-hide snap-x">
           <button
             onClick={() => setSelectedCategory('all')}
-            className={`snap-start flex-shrink-0 inline-flex items-center h-12 rounded-full px-4 text-[13px] font-medium btn-float transition-colors duration-200 active:scale-95 ${
+            className={`snap-start flex-shrink-0 inline-flex items-center gap-2 h-12 rounded-full pl-1.5 pr-4 text-[13px] font-medium btn-float transition-colors duration-200 active:scale-95 ${
               selectedCategory === 'all'
                 ? 'bg-ink text-parchment'
                 : 'bg-parchment text-ink'
             }`}
           >
+            <span className={`flex size-9 flex-shrink-0 items-center justify-center rounded-full text-ink ${selectedCategory === 'all' ? 'bg-lime' : 'bg-canvas'}`}>
+              <LayoutGrid size={19} strokeWidth={1.9} />
+            </span>
             {t('market.all')}
           </button>
           {MARKETPLACE_CATEGORIES.map((config) => {
