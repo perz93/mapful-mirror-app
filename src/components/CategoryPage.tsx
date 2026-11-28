@@ -96,6 +96,7 @@ const CategoryPage = ({
                   const d = new Date(`${event.date}T00:00:00`);
                   const status = eventStatus(event);
                   const showStatus = status && (status.live || ['status.soon', 'status.inHours', 'status.tomorrow', 'status.ended'].includes(status.key));
+                  const ended = status?.key === 'status.ended';
                   return (
                     <article
                       className="card-shadow overflow-hidden rounded-[26px] bg-parchment p-2 text-ink"
@@ -106,10 +107,10 @@ const CategoryPage = ({
                           src={event.image_url || 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=400&q=75&fm=webp'}
                 position={focusPosition(event.image_focus)}
                           alt={event.title}
-                          className="h-full w-full"
+                          className={`h-full w-full ${ended ? 'grayscale-[.75]' : ''}`}
                         />
                         {showStatus && (
-                          <span className={`absolute left-2.5 top-2.5 inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium ${status!.live ? 'bg-white text-ink' : status!.key === 'status.ended' ? 'bg-ink/85 text-white' : 'bg-white/90 text-ink'}`}>
+                          <span className={`absolute left-2.5 top-2.5 inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium ${status!.live ? 'bg-white text-ink' : ended ? 'bg-ink/85 text-white' : 'bg-white/90 text-ink'}`}>
                             {status!.live && <span className="size-1.5 rounded-full bg-ink" />}
                             {t(status!.key).replace('{n}', String(status!.n ?? ''))}
                           </span>
@@ -118,7 +119,7 @@ const CategoryPage = ({
                           {eventPriceText(event, lang)}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3.5 px-2 pb-1.5 pt-3">
+                      <div className={`flex items-center gap-3.5 px-2 pb-1.5 pt-3 ${ended ? 'opacity-55' : ''}`}>
                         <div className="flex-shrink-0 border-r border-stone-200 pr-3.5 text-center leading-none">
                           <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink">
                             {format(d, 'MMM', { locale: fr }).replace('.', '')}
