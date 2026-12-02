@@ -1,12 +1,10 @@
 import { useEffect } from 'react';
 
 const SPLASH_SHOWN_KEY = 'splash_shown_session';
-/** Durée totale minimale du splash, comptée depuis l'ouverture de l'app
- *  (l'animation du logo se termine vers 1,8 s). */
-const MIN_SPLASH_MS = 2200;
-/** Sur un téléphone lent, l'app arrive après l'animation : on laisse quand
- *  même un court instant avant de faire glisser le splash. */
-const MIN_AFTER_READY_MS = 400;
+/** Splash quasi supprimé : il ne reste que le temps du chargement de l'app,
+ *  plus un instant pour éviter un flash. */
+const MIN_SPLASH_MS = 0;
+const MIN_AFTER_READY_MS = 120;
 
 const SplashScreenWrapper = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
@@ -37,7 +35,7 @@ const SplashScreenWrapper = ({ children }: { children: React.ReactNode }) => {
       endSplash();
       // Sortie : simple fondu, l'app apparaît derrière
       splash.style.opacity = '0';
-      removeTimer = window.setTimeout(() => splash.remove(), 650);
+      removeTimer = window.setTimeout(() => splash.remove(), 300);
     }, wait);
     return () => {
       window.clearTimeout(slideTimer);
