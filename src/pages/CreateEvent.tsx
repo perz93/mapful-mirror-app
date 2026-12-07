@@ -1,4 +1,5 @@
 import LargeTitle from '@/components/LargeTitle';
+import BackLink from '@/components/BackLink';
 import { useState, useEffect, useRef } from 'react';
 import { FormPageSkeleton } from '@/components/PageSkeleton';
 import SectionTitle from '@/components/SectionTitle';
@@ -445,12 +446,12 @@ const CreateEvent = () => {
       <div className="relative mx-auto max-w-md">
         {/* Header */}
         <div className="px-4 sm:px-6 pb-6" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}>
-          <Link
+          <BackLink
             to="/"
             className="inline-flex size-12 btn-float items-center justify-center rounded-full bg-parchment text-ink active:scale-95 transition-transform mb-6"
           >
             <ArrowLeft size={20} strokeWidth={1.75} className="text-ink" />
-          </Link>
+          </BackLink>
           <LargeTitle className="text-[40px] leading-[0.95] tracking-tighter text-ink" backTo="/">
             {t('event.create')}
           </LargeTitle>

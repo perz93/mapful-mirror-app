@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import BackLink from '@/components/BackLink';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Camera, Users, Calendar, Heart, ShoppingBag } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -221,9 +222,9 @@ const MyAccount = () => {
       <div className="relative z-10 min-h-screen flex flex-col max-w-md mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between p-4" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}>
-          <Link to="/" aria-label="Retour" className="inline-flex size-12 btn-float items-center justify-center rounded-full bg-parchment text-ink active:scale-95 transition-transform">
+          <BackLink to="/" aria-label="Retour" className="inline-flex size-12 btn-float items-center justify-center rounded-full bg-parchment text-ink active:scale-95 transition-transform">
             <ArrowLeft size={20} strokeWidth={1.75} className="text-ink" />
-          </Link>
+          </BackLink>
           <h1 className="eyebrow text-stone-500">
             {t('account.title')}
           </h1>

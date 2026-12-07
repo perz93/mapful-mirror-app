@@ -1,4 +1,5 @@
 import LargeTitle from '@/components/LargeTitle';
+import BackLink from '@/components/BackLink';
 import { ArrowLeft } from 'lucide-react';
 import EmptyState from './EmptyState';
 import { CalendarDays, MapPin, Clock } from 'lucide-react';
@@ -49,9 +50,9 @@ const CategoryPage = ({
   const header = <>
       <div className="px-4 pb-5" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}>
         <div className="flex items-center justify-between">
-          <Link to="/" aria-label="Retour" className="flex size-12 btn-float items-center justify-center rounded-full bg-parchment dark:bg-stone-900 text-ink dark:text-white active:scale-95 transition-transform">
+          <BackLink to="/" aria-label="Retour" className="flex size-12 btn-float items-center justify-center rounded-full bg-parchment dark:bg-stone-900 text-ink dark:text-white active:scale-95 transition-transform">
             <ArrowLeft size={20} strokeWidth={1.75} />
-          </Link>
+          </BackLink>
           {iconSrc && <div className="flex size-12 btn-float items-center justify-center rounded-full bg-lime">
             <img src={iconSrc} alt="" className="w-5 h-5" />
           </div>}

@@ -1,4 +1,5 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
+import BackLink from '@/components/BackLink';
 import { ArrowLeft } from 'lucide-react';
 import { LegalDoc, LEGAL_TITLES, type LegalDocKey } from '@/components/LegalDocs';
 import { usePageMeta } from '@/hooks/usePageMeta';
@@ -13,9 +14,9 @@ const Legal = () => {
   return (
     <div className="min-h-[100dvh] bg-canvas text-ink">
       <div className="mx-auto max-w-2xl px-5 pb-16 pt-5" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 20px)' }}>
-        <Link to="/" aria-label="Retour" className="flex size-11 items-center justify-center rounded-full bg-parchment active:scale-95">
+        <BackLink to="/" aria-label="Retour" className="flex size-11 items-center justify-center rounded-full bg-parchment active:scale-95">
           <ArrowLeft size={18} strokeWidth={1.9} />
-        </Link>
+        </BackLink>
         <h1 className="mt-6 text-[34px] !font-[800] leading-none tracking-[-0.04em]">{LEGAL_TITLES[key]}</h1>
         <nav aria-label="Documents légaux" className="mt-5 flex flex-wrap gap-2">
           {(Object.keys(LEGAL_TITLES) as LegalDocKey[]).map((k) => (

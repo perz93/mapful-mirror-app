@@ -1,4 +1,5 @@
 import LargeTitle from '@/components/LargeTitle';
+import BackLink from '@/components/BackLink';
 import { EVENT_CATEGORIES, normalizeEventCategory } from '@/lib/eventCategories';
 import { useState, useEffect, useRef } from 'react';
 import SectionTitle from '@/components/SectionTitle';
@@ -211,12 +212,12 @@ const EditEvent = () => {
       <div className="relative mx-auto max-w-md">
         {/* Header */}
         <div className="px-4 pb-4" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}>
-          <Link
+          <BackLink
             to="/manage-events"
             className="inline-flex size-12 btn-float items-center justify-center rounded-full bg-parchment text-ink active:scale-95 transition-transform mb-6"
           >
             <ArrowLeft size={20} strokeWidth={1.75} className="text-ink" />
-          </Link>
+          </BackLink>
           <LargeTitle className="text-[40px] leading-[0.95] tracking-tighter text-ink" backTo="/manage-events">
             {t('event.edit')}
           </LargeTitle>

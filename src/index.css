@@ -871,6 +871,10 @@ All colors MUST be HSL.
 
   /* Retour arrière : la page revient sans animation (voir ScrollManager) */
   .nav-pop .page-enter { animation: none !important; }
+  /* …ni les boutons de la carte qui « poppent » à l'ouverture */
+  .nav-pop .map-controls-slot,
+  .nav-pop .map-controls-slot *,
+  .nav-pop .map-pop-in { animation: none !important; }
 
   /* Ombre douce des cadres de liste (annonces, événements) : sépare
      chaque cadre du fond parchemin sans effet « flottant » appuyé */

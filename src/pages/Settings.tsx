@@ -1,4 +1,5 @@
 import LargeTitle from '@/components/LargeTitle';
+import BackLink from '@/components/BackLink';
 import { useState, useEffect } from 'react';
 import SectionTitle from '@/components/SectionTitle';
 import { Link, useNavigate } from 'react-router-dom';
@@ -206,12 +207,12 @@ const Settings = () => {
       <div className="relative z-10 mx-auto max-w-md px-4" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}>
         {/* Header */}
         <div className="mb-8">
-          <Link
+          <BackLink
             to="/"
             className="inline-flex size-12 btn-float items-center justify-center rounded-full bg-parchment text-ink active:scale-95 transition-transform mb-6"
           >
             <ArrowLeft size={20} strokeWidth={1.75} className="text-ink" />
-          </Link>
+          </BackLink>
           <LargeTitle className="text-[40px] leading-[0.95] tracking-tighter text-ink" backTo="/">
             {t('settings.title')}
           </LargeTitle>

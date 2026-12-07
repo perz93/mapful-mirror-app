@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import BackLink from '@/components/BackLink';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 
 interface LargeTitleProps {
@@ -22,7 +23,15 @@ interface LargeTitleProps {
 const LargeTitle = ({ children, className = '', compactTitle, backTo, right }: LargeTitleProps) => {
   const ref = useRef<HTMLHeadingElement>(null);
   const [collapsed, setCollapsed] = useState(false);
+  // Pas de fondu à l'ouverture de la page (retour arrière avec la position
+  // retrouvée) : la barre est déjà là, comme dans les apps natives.
+  const [animate, setAnimate] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setAnimate(true), 600);
+    return () => window.clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     const el = ref.current;
@@ -43,7 +52,7 @@ const LargeTitle = ({ children, className = '', compactTitle, backTo, right }: L
   const bar = (
     <div
       aria-hidden={!collapsed}
-      className={`fixed inset-x-0 top-0 z-40 mx-auto max-w-md border-b bg-canvas/90 backdrop-blur-md transition-[opacity,transform,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      className={`fixed inset-x-0 top-0 z-40 mx-auto max-w-md border-b bg-canvas/90 backdrop-blur-md ${animate ? 'transition-[opacity,transform,border-color]' : ''} duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         collapsed
           ? 'translate-y-0 opacity-100 border-stone-200'
           : 'pointer-events-none -translate-y-2 opacity-0 border-transparent'
@@ -52,9 +61,9 @@ const LargeTitle = ({ children, className = '', compactTitle, backTo, right }: L
     >
       <div className="relative flex h-14 items-center justify-between px-4">
         {backTo ? (
-          <Link to={backTo} aria-label="Retour" tabIndex={collapsed ? 0 : -1} className={backClass}>
+          <BackLink to={backTo} aria-label="Retour" tabIndex={collapsed ? 0 : -1} className={backClass}>
             <ArrowLeft size={20} strokeWidth={1.75} />
-          </Link>
+          </BackLink>
         ) : (
           <button type="button" onClick={() => navigate(-1)} aria-label="Retour" tabIndex={collapsed ? 0 : -1} className={backClass}>
             <ArrowLeft size={20} strokeWidth={1.75} />
