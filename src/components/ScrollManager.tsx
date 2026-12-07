@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { useLocation, useNavigationType } from 'react-router-dom';
+import type { Location, NavigationType } from 'react-router-dom';
 
 const STORAGE_KEY = 'upvibe-scroll-positions';
 const MAX_ENTRIES = 50;
@@ -27,9 +27,7 @@ const writeStore = (store: Record<string, number>) => {
  * Le contenu (liste, images) arrive parfois après l'affichage : on réessaie
  * pendant un court moment, et on s'arrête dès que l'utilisateur fait défiler.
  */
-const ScrollManager = () => {
-  const location = useLocation();
-  const navigationType = useNavigationType();
+const ScrollManager = ({ location, navigationType }: { location: Location; navigationType: NavigationType }) => {
   const positions = useRef<Record<string, number>>(readStore());
   // Page à laquelle on attribue le défilement. Mise à jour AVANT de faire
   // défiler la nouvelle page : sinon le saut en haut de la page suivante
