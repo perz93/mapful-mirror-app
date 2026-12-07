@@ -869,6 +869,34 @@ All colors MUST be HSL.
     .page-enter { animation-duration: 0.01ms; }
   }
 
+  /* Glissement façon iOS entre les pages (voir usePageTransition) : il remplace
+     l'animation d'entrée ; sans lui (anciens iPhone), on garde l'ancienne. */
+  .has-vt .page-enter { animation: none; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.42s;
+    animation-timing-function: cubic-bezier(0.2, 0.85, 0.25, 1);
+    animation-fill-mode: both;
+    mix-blend-mode: normal;
+  }
+  /* Aller : la nouvelle page arrive de la droite, l'ancienne recule un peu */
+  html[data-nav='forward']::view-transition-old(root) { animation-name: vt-push-out; }
+  html[data-nav='forward']::view-transition-new(root) {
+    animation-name: vt-push-in;
+    box-shadow: -10px 0 30px rgba(20, 20, 15, 0.14);
+  }
+  /* Retour : la page repart vers la droite, la précédente revient */
+  html[data-nav='back']::view-transition-old(root) {
+    animation-name: vt-pop-out;
+    z-index: 2;
+    box-shadow: -10px 0 30px rgba(20, 20, 15, 0.14);
+  }
+  html[data-nav='back']::view-transition-new(root) { animation-name: vt-pop-in; }
+  @keyframes vt-push-in { from { transform: translateX(100%); } to { transform: none; } }
+  @keyframes vt-push-out { from { transform: none; } to { transform: translateX(-28%); filter: brightness(0.94); } }
+  @keyframes vt-pop-out { from { transform: none; } to { transform: translateX(100%); } }
+  @keyframes vt-pop-in { from { transform: translateX(-28%); filter: brightness(0.94); } to { transform: none; } }
+
   /* Retour arrière : la page revient sans animation (voir ScrollManager) */
   .nav-pop .page-enter { animation: none !important; }
   /* …ni les boutons de la carte qui « poppent » à l'ouverture */

@@ -17,6 +17,7 @@ import { usePWATheme } from "@/hooks/usePWATheme";
 import { useProximityNotifications } from "@/hooks/useProximityNotifications";
 import { useNotificationSync } from "@/hooks/useNotificationInbox";
 import Index from "./pages/Index";
+import { usePageTransition } from "@/hooks/usePageTransition";
 
 // Pages secondaires chargées à la demande : le démarrage n'exécute que la carte.
 // Elles sont toutes préchargées juste après, en tâche de fond, pour s'ouvrir sans attente.
@@ -80,9 +81,15 @@ const AppContent = () => {
     else setTimeout(preloadPages, 2500);
   }, []);
 
+  // Page affichée : suit la navigation, avec le glissement façon iOS entre deux pages
+  const shown = usePageTransition();
+
   return (
+    <>
+    {/* Défilement réglé sur la page affichée (après le glissement, pas avant) */}
+    <ScrollManager location={shown.location} navigationType={shown.navigationType} />
     <Suspense fallback={null}>
-    <Routes>
+    <Routes location={shown.location}>
         <Route path="/" element={<Index />} />
         <Route path="/concerts" element={<Concerts />} />
         <Route path="/sports" element={<Sports />} />
@@ -119,6 +126,7 @@ const AppContent = () => {
         <Route path="*" element={<NotFound />} />
     </Routes>
     </Suspense>
+    </>
   );
 };
 
@@ -126,7 +134,6 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <Sonner />
     <BrowserRouter future={{ v7_startTransition: true }}>
-      <ScrollManager />
       <LanguageProvider>
       <AuthProvider>
         <SearchProvider>
