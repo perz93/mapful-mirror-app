@@ -39,7 +39,7 @@ const ManageListingCard = ({ listing, onToggle, onDelete }: ManageListingCardPro
     <div className="card-shadow flex items-center gap-3 rounded-[24px] bg-parchment p-2 dark:bg-stone-900/80">
       <Link to={`/listing/${listing.id}`} className="flex min-w-0 flex-1 items-center gap-3 no-press">
         {listing.image_url ? (
-          <ShimmerImage src={listing.image_url} alt="" className={`size-[84px] flex-shrink-0 rounded-[18px] ${hidden ? 'grayscale-[.75]' : ''}`} />
+          <ShimmerImage width={240} src={listing.image_url} alt="" className={`size-[84px] flex-shrink-0 rounded-[18px] ${hidden ? 'grayscale-[.75]' : ''}`} />
         ) : (
           <ListingPlaceholder category={listing.category} small className={`size-[84px] flex-shrink-0 rounded-[18px] ${hidden ? 'grayscale-[.75]' : ''}`} />
         )}

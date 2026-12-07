@@ -238,7 +238,7 @@ const EventDetails = () => {
             onClick={() => event.image_url && setLightboxOpen(true)}
             className="relative m-2 h-[240px] cursor-zoom-in overflow-hidden rounded-[22px] bg-[#e8e8e8]"
           >
-            <ShimmerImage
+            <ShimmerImage width={1080}
               src={event.image_url || 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=640&q=75&fm=webp'}
               alt={event.title}
               className="absolute inset-0 h-full w-full"

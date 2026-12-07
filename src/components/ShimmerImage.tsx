@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { sizedImage } from '@/lib/imageSize';
 
 interface ShimmerImageProps {
   src: string;
@@ -8,6 +9,8 @@ interface ShimmerImageProps {
   loading?: 'lazy' | 'eager';
   /** object-position : partie de l'affiche à montrer quand elle est rognée */
   position?: string;
+  /** Largeur demandée au serveur pour les images Supabase (2× la taille affichée) */
+  width?: number;
 }
 
 /**
@@ -21,7 +24,7 @@ interface ShimmerImageProps {
  *  directement, sans repasser par le bloc crème (comme les apps natives). */
 const shown = new Set<string>();
 
-const ShimmerImage = ({ src, alt, className = '', onClick, loading = 'lazy', position }: ShimmerImageProps) => {
+const ShimmerImage = ({ src, alt, className = '', onClick, loading = 'lazy', position, width = 800 }: ShimmerImageProps) => {
   const imgRef = useRef<HTMLImageElement>(null);
   const [ready, setReady] = useState(() => shown.has(src));
 
@@ -45,7 +48,7 @@ const ShimmerImage = ({ src, alt, className = '', onClick, loading = 'lazy', pos
       {!ready && <div aria-hidden className="absolute inset-0 skeleton pointer-events-none" />}
       <img
         ref={imgRef}
-        src={src}
+        src={sizedImage(src, width)}
         alt={alt}
         // Déjà vue : chargement immédiat et décodage synchrone, pas d'image vide au retour
         loading={shown.has(src) ? 'eager' : loading}
