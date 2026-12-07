@@ -17,20 +17,25 @@ interface ShimmerImageProps {
  * crème (jamais de blanc), et dès qu'elle l'est elle le recouvre d'un coup, sans
  * fondu. Le bloc est retiré après le décodage (sur iOS, `load` arrive avant la peinture).
  */
+/** Images déjà affichées une fois : au retour sur une page, elles réapparaissent
+ *  directement, sans repasser par le bloc crème (comme les apps natives). */
+const shown = new Set<string>();
+
 const ShimmerImage = ({ src, alt, className = '', onClick, loading = 'lazy', position }: ShimmerImageProps) => {
   const imgRef = useRef<HTMLImageElement>(null);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => shown.has(src));
 
   const markReady = useCallback(() => {
     const img = imgRef.current;
     if (!img) return;
-    const done = () => setReady(true);
+    const done = () => { shown.add(img.currentSrc || img.src); shown.add(src); setReady(true); };
     if (typeof img.decode === 'function') img.decode().then(done, done);
     else done();
-  }, []);
+  }, [src]);
 
   // Image déjà en cache : `load` a pu se produire avant le montage de React.
   useEffect(() => {
+    if (shown.has(src)) { setReady(true); return; }
     setReady(false);
     if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) markReady();
   }, [src, markReady]);
@@ -42,8 +47,9 @@ const ShimmerImage = ({ src, alt, className = '', onClick, loading = 'lazy', pos
         ref={imgRef}
         src={src}
         alt={alt}
-        loading={loading}
-        decoding="async"
+        // Déjà vue : chargement immédiat et décodage synchrone, pas d'image vide au retour
+        loading={shown.has(src) ? 'eager' : loading}
+        decoding={shown.has(src) ? 'sync' : 'async'}
         onLoad={markReady}
         onError={() => setReady(true)}
         style={position ? { objectPosition: position } : undefined}
