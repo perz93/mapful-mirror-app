@@ -130,7 +130,7 @@ const ListingDetails = () => {
           className={`relative h-[52vh] min-h-[340px] max-h-[480px] overflow-hidden rounded-b-[32px] bg-parchment ${listing.image_url ? 'cursor-zoom-in' : ''}`}
         >
           {listing.image_url ? (
-            <ShimmerImage src={listing.image_url} alt={listing.title} className="absolute inset-0 w-full h-full" loading="eager" />
+            <ShimmerImage width={1080} src={listing.image_url} alt={listing.title} className="absolute inset-0 w-full h-full" loading="eager" />
           ) : (
             <ListingPlaceholder category={listing.category} className="absolute inset-0" />
           )}

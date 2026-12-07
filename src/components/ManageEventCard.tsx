@@ -83,7 +83,7 @@ const ManageEventCard = ({ event, onDeleted, onUpdated }: ManageEventCardProps) 
     // Carte compacte : photo, statut et date, titre, lieu ; boutons ronds à droite
     <div className="card-shadow flex items-center gap-3 rounded-[24px] bg-parchment p-2 dark:bg-stone-900/80">
       <Link to={`/event/${event.id}`} className="flex min-w-0 flex-1 items-center gap-3 no-press">
-        <ShimmerImage
+        <ShimmerImage width={240}
           src={event.image_url || 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=400&h=400&fit=crop'}
           position={focusPosition(event.image_focus)}
           alt=""

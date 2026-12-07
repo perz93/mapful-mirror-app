@@ -52,7 +52,7 @@ const FavoriteEventCard = ({ event, onRemove }: FavoriteEventCardProps) => {
           </div>
         </div>
         <div className="relative size-[76px] flex-shrink-0">
-          <ShimmerImage
+          <ShimmerImage width={240}
             src={event.image_url || 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=400&h=400&fit=crop'}
             position={focusPosition(event.image_focus)}
             alt=""

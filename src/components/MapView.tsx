@@ -1,6 +1,7 @@
 import { normalizeEventCategory } from '@/lib/eventCategories';
 import { useEffect, useRef, useState } from 'react';
 import { escapeHtml, safeUrl } from '@/lib/escapeHtml';
+import { sizedImage } from '@/lib/imageSize';
 import { addBaseMap } from '@/lib/mapTiles';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -472,7 +473,7 @@ const MapView = () => {
         className: 'custom-marker',
         html: `
           <div class="pin-label" data-cat="${escapeHtml(eventType)}">
-            <span class="pin-label-img"><img src="${safeUrl(imageUrl, defaultImage)}" alt="" loading="lazy" /></span>
+            <span class="pin-label-img"><img src="${safeUrl(imageUrl ? sizedImage(String(imageUrl), 120) : null, defaultImage)}" alt="" loading="lazy" /></span>
             <b class="pin-label-title">${escapeHtml(softCase(title))}</b>${hour ? `<em class="pin-label-time"> · ${escapeHtml(hour)}</em>` : ''}
           </div>
         `,
@@ -524,7 +525,7 @@ const MapView = () => {
 
       const popupContent = `
         <div class="event-popup-card">
-          <div class="popup-card-image" style="background-image: url('${safeUrl(event.image_url, defaultImage)}'); background-position: ${focusPosition(event.image_focus)}">
+          <div class="popup-card-image" style="background-image: url('${safeUrl(event.image_url ? sizedImage(event.image_url, 640) : null, defaultImage)}'); background-position: ${focusPosition(event.image_focus)}">
             <div class="popup-card-gradient">
               <div class="popup-card-row">
                 <div class="popup-date-box">
