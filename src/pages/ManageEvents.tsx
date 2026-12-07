@@ -1,4 +1,5 @@
 import LargeTitle from '@/components/LargeTitle';
+import BackLink from '@/components/BackLink';
 import { useState, useEffect } from 'react';
 import EmptyState from '@/components/EmptyState';
 import { CalendarDays } from 'lucide-react';
@@ -58,12 +59,12 @@ const ManageEvents = () => {
       <div className="relative z-10 min-h-screen flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-5" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)', paddingBottom: '12px' }}>
-          <Link
+          <BackLink
             to="/my-account"
             className="inline-flex size-12 btn-float items-center justify-center rounded-full bg-parchment text-ink active:scale-95 transition-transform"
           >
             <ArrowLeft size={20} strokeWidth={1.75} className="text-ink" />
-          </Link>
+          </BackLink>
 
           <Link
             to="/create-event"

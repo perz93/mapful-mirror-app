@@ -1,4 +1,5 @@
 import LargeTitle from '@/components/LargeTitle';
+import BackLink from '@/components/BackLink';
 import EmptyState from '@/components/EmptyState';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, Plus, MapPin, Phone, Mail, Shapes, LayoutGrid } from 'lucide-react';
@@ -59,12 +60,12 @@ const Marketplace = () => {
 
       {/* Header */}
       <div className="relative z-10 flex items-center justify-between px-4 pb-6" style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)' }}>
-        <Link
+        <BackLink
           to="/"
           className="inline-flex size-12 btn-float items-center justify-center rounded-full bg-parchment text-ink active:scale-95 transition-transform"
         >
           <ArrowLeft size={20} strokeWidth={1.75} className="text-ink" />
-        </Link>
+        </BackLink>
         <button
           onClick={handleCreateListing}
           aria-label={t('market.newListing')}
