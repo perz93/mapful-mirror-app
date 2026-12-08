@@ -263,7 +263,7 @@ const PublicProfile = () => {
 
             {showListings && listings.length > 0 && (
               <section>
-                <h2 className="eyebrow mb-3 text-stone-500">{fr ? 'Annonces Market' : 'Market listings'}</h2>
+                <h2 className="eyebrow mb-3 text-stone-500">{fr ? 'Annonces Marketplace' : 'Marketplace listings'}</h2>
                 <div className="space-y-2">
                   {listings.map((l) => (
                     <Row
