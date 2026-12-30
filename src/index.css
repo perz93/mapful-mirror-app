@@ -843,62 +843,45 @@ All colors MUST be HSL.
     animation: zoomSmooth 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
-  /* Ouverture de page — UNE seule animation pour tout le site (celle de
-     Paramètres : fondu + zoom + montée).
-     fill-mode « backwards » : une fois finie, plus aucun transform ne reste
-     sur la page (sinon les éléments `fixed` — barres, boutons flottants —
-     seraient positionnés par rapport à la page au lieu de l'écran). */
+  /* Opacity alone keeps fixed controls anchored on older browsers. */
   @keyframes pageEnter {
-    from {
-      opacity: 0;
-      transform: translate3d(0, 28px, 0) scale(0.96);
+    from { opacity: 0.55; }
+    to { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.has-vt):not(.nav-pop) .page-enter {
+      animation: pageEnter 150ms ease-out backwards;
     }
-    to {
-      opacity: 1;
-      transform: none;
-    }
   }
 
-  .page-enter {
-    /* origine en haut : même montée sur une page courte ou longue */
-    transform-origin: 50% 0;
-    animation: pageEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  /* Slide the foreground over a quieter background. No full-screen filters. */
+  html[data-nav]::view-transition-group(root) {
+    animation: none;
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    .page-enter { animation-duration: 0.01ms; }
-  }
-
-  /* Glissement façon iOS entre les pages (voir usePageTransition) : il remplace
-     l'animation d'entrée ; sans lui (anciens iPhone), on garde l'ancienne. */
-  .has-vt .page-enter { animation: none; }
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 0.42s;
-    animation-timing-function: cubic-bezier(0.2, 0.85, 0.25, 1);
+  html[data-nav]::view-transition-old(root),
+  html[data-nav]::view-transition-new(root) {
+    animation-duration: 260ms;
+    animation-timing-function: cubic-bezier(0.22, 0.68, 0.24, 1);
     animation-fill-mode: both;
     mix-blend-mode: normal;
   }
-  /* Aller : la nouvelle page arrive de la droite, l'ancienne recule un peu */
   html[data-nav='forward']::view-transition-old(root) { animation-name: vt-push-out; }
-  html[data-nav='forward']::view-transition-new(root) {
-    animation-name: vt-push-in;
-    box-shadow: -10px 0 30px rgba(20, 20, 15, 0.14);
-  }
-  /* Retour : la page repart vers la droite, la précédente revient */
+  html[data-nav='forward']::view-transition-new(root) { animation-name: vt-push-in; }
   html[data-nav='back']::view-transition-old(root) {
     animation-name: vt-pop-out;
+    animation-duration: 220ms;
     z-index: 2;
-    box-shadow: -10px 0 30px rgba(20, 20, 15, 0.14);
   }
-  html[data-nav='back']::view-transition-new(root) { animation-name: vt-pop-in; }
+  html[data-nav='back']::view-transition-new(root) {
+    animation-name: vt-pop-in;
+    animation-duration: 220ms;
+  }
   @keyframes vt-push-in { from { transform: translateX(100%); } to { transform: none; } }
-  @keyframes vt-push-out { from { transform: none; } to { transform: translateX(-28%); filter: brightness(0.94); } }
+  @keyframes vt-push-out { from { transform: none; } to { transform: translateX(-12%); } }
   @keyframes vt-pop-out { from { transform: none; } to { transform: translateX(100%); } }
-  @keyframes vt-pop-in { from { transform: translateX(-28%); filter: brightness(0.94); } to { transform: none; } }
+  @keyframes vt-pop-in { from { transform: translateX(-12%); } to { transform: none; } }
 
-  /* Retour arrière : la page revient sans animation (voir ScrollManager) */
-  .nav-pop .page-enter { animation: none !important; }
   /* …ni les boutons de la carte qui « poppent » à l'ouverture */
   .nav-pop .map-controls-slot,
   .nav-pop .map-controls-slot *,

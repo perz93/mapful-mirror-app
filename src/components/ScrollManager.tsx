@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Location, NavigationType } from 'react-router-dom';
 
 const STORAGE_KEY = 'upvibe-scroll-positions';
@@ -28,7 +28,7 @@ const writeStore = (store: Record<string, number>) => {
  * pendant un court moment, et on s'arrête dès que l'utilisateur fait défiler.
  */
 const ScrollManager = ({ location, navigationType }: { location: Location; navigationType: NavigationType }) => {
-  const positions = useRef<Record<string, number>>(readStore());
+  const [positions] = useState(readStore);
   // Page à laquelle on attribue le défilement. Mise à jour AVANT de faire
   // défiler la nouvelle page : sinon le saut en haut de la page suivante
   // était enregistré sur la page qu'on quitte (retour en haut au 2e passage).
@@ -39,23 +39,20 @@ const ScrollManager = ({ location, navigationType }: { location: Location; navig
     if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
   }, []);
 
-  // Mémorise la position de la page affichée pendant qu'on fait défiler
+  // Keep scrolling in memory. Persist once on departure, including a tab close.
   useEffect(() => {
-    let frame = 0;
-    const save = () => {
-      frame = 0;
-      positions.current[currentKey.current] = window.scrollY;
-      writeStore(positions.current);
-    };
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(save); };
-    window.addEventListener('scroll', onScroll, { passive: true });
+    const remember = () => { positions[currentKey.current] = window.scrollY; };
+    const persist = () => { remember(); writeStore(positions); };
+    window.addEventListener('scroll', remember, { passive: true });
+    window.addEventListener('pagehide', persist);
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', remember);
+      window.removeEventListener('pagehide', persist);
     };
-  }, []);
+  }, [positions]);
 
   useLayoutEffect(() => {
+    if (currentKey.current !== location.key) writeStore(positions);
     currentKey.current = location.key;
     // Retour arrière (geste ou bouton) : pas d'animation d'entrée, la page
     // réapparaît telle qu'on l'avait laissée (sinon elle « scintille »)
@@ -71,7 +68,7 @@ const ScrollManager = ({ location, navigationType }: { location: Location; navig
       return;
     }
 
-    const target = positions.current[location.key] ?? 0;
+    const target = positions[location.key] ?? 0;
     if (target <= 0) {
       window.scrollTo(0, 0);
       return;
@@ -102,7 +99,7 @@ const ScrollManager = ({ location, navigationType }: { location: Location; navig
       window.removeEventListener('touchstart', stop);
       window.removeEventListener('wheel', stop);
     };
-  }, [location.key, location.hash, location.pathname, navigationType]);
+  }, [location.key, location.hash, location.pathname, navigationType, positions]);
 
   return null;
 };

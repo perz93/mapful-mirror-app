@@ -23,7 +23,7 @@ const EventCategoryChips = ({ active }: { active: string }) => {
   return (
     <div className="sticky-chips">
       <div ref={rowRef} className="flex gap-2 overflow-x-auto px-4 scroll-px-4 pt-2 pb-7 -mt-2 -mb-6 scrollbar-hide snap-x">
-        <Link to="/evenements" replace state={{ chip: true }} data-active={active === 'all'} className={`${chip(active === 'all')} pl-1.5 pr-4`}>
+        <Link to="/evenements" replace onClick={active === 'all' ? e => e.preventDefault() : undefined} state={{ chip: true }} data-active={active === 'all'} className={`${chip(active === 'all')} pl-1.5 pr-4`}>
           <span className={`flex size-9 flex-shrink-0 items-center justify-center rounded-full ${active === 'all' ? 'bg-lime' : 'bg-canvas'}`}>
             <LayoutGrid size={19} strokeWidth={1.9} className="text-ink" />
           </span>
@@ -32,7 +32,7 @@ const EventCategoryChips = ({ active }: { active: string }) => {
         {EVENT_CATEGORIES.map((c) => {
           const on = active === c.value;
           return (
-            <Link key={c.value} to={c.path} replace state={{ chip: true }} data-active={on} className={`${chip(on)} pl-1.5 pr-4`}>
+            <Link key={c.value} to={c.path} replace onClick={on ? e => e.preventDefault() : undefined} state={{ chip: true }} data-active={on} className={`${chip(on)} pl-1.5 pr-4`}>
               <span className={`flex size-9 flex-shrink-0 items-center justify-center rounded-full ${on ? 'bg-lime' : 'bg-canvas'}`}>
                 <img src={c.icon} alt="" className="size-5" />
               </span>

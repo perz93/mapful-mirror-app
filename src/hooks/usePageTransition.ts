@@ -1,70 +1,72 @@
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useLocation, useNavigationType, type Location, type NavigationType } from 'react-router-dom';
 
-/**
- * Transitions de page façon iOS (comme les apps natives) :
- * - aller : la nouvelle page glisse depuis la droite par-dessus l'ancienne ;
- * - retour (bouton) : la page part vers la droite et dévoile la précédente.
- *
- * Le navigateur photographie l'écran actuel puis anime vers le nouveau
- * (View Transitions). Sans cette fonction (anciens iPhone), rien ne change.
- * Le glissement depuis le bord est déjà animé par l'iPhone : on n'ajoute rien.
- */
 export interface DisplayedRoute {
   location: Location;
   navigationType: NavigationType;
+  index: number;
 }
 
-type VTDocument = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
-
-const supportsVT = typeof document !== 'undefined' && typeof (document as VTDocument).startViewTransition === 'function';
+const historyIndex = () => window.history.state?.idx ?? 0;
+const supportsVT = typeof document !== 'undefined' && typeof document.startViewTransition === 'function';
 if (supportsVT) document.documentElement.classList.add('has-vt');
-
-// Retour fait par l'iPhone lui-même (glissement) : déjà animé par le système
-let systemAnimated = false;
-if (typeof window !== 'undefined') {
-  window.addEventListener('popstate', (e) => {
-    systemAnimated = !!(e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition;
-  }, true);
-}
-
-const reducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const usePageTransition = (): DisplayedRoute => {
   const location = useLocation();
   const navigationType = useNavigationType();
-  const [shown, setShown] = useState<DisplayedRoute>({ location, navigationType });
+  const [shown, setShown] = useState<DisplayedRoute>(() => ({ location, navigationType, index: historyIndex() }));
+  const previous = useRef(shown);
+  const nativeTransition = useRef(false);
 
   useLayoutEffect(() => {
-    if (location.key === shown.location.key) return;
-    const next = { location, navigationType };
-    const fromSystem = systemAnimated;
-    systemAnimated = false;
-    const animate =
-      supportsVT &&
-      !fromSystem &&
-      navigationType !== 'REPLACE' && // filtres, puces de catégorie : pas de glissement
-      location.pathname !== shown.location.pathname &&
-      !reducedMotion();
-    if (!animate) {
-      setShown(next);
+    const onPop = (event: PopStateEvent) => { nativeTransition.current = !!event.hasUAVisualTransition; };
+    window.addEventListener('popstate', onPop, true);
+    return () => window.removeEventListener('popstate', onPop, true);
+  }, []);
+
+  useLayoutEffect(() => {
+    const from = previous.current;
+    const index = historyIndex();
+    const native = navigationType === 'POP' && nativeTransition.current;
+    nativeTransition.current = false;
+    if (from.location.key === location.key) return;
+
+    const show = () => {
+      previous.current = { location, navigationType, index };
+      setShown(previous.current);
+    };
+
+    if (!supportsVT || native || navigationType === 'REPLACE' ||
+        from.location.pathname === location.pathname ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      show();
       return;
     }
+
+    // POP covers both Back and Forward. A system swipe already supplies its own motion.
     const root = document.documentElement;
-    root.dataset.nav = navigationType === 'POP' ? 'back' : 'forward';
+    root.dataset.nav = navigationType === 'POP' && index < from.index ? 'back' : 'forward';
+    let cancelled = false;
     try {
-      const vt = (document as VTDocument).startViewTransition!(() => {
-        flushSync(() => setShown(next));
+      const transition = document.startViewTransition(() => {
+        // skipTransition still runs the update callback, even on a rapid Back.
+        if (!cancelled) flushSync(show);
       });
-      vt.finished.finally(() => { delete root.dataset.nav; });
+      const clear = () => {
+        if (!cancelled) delete root.dataset.nav;
+      };
+      transition.finished.then(clear, clear);
+      return () => {
+        cancelled = true;
+        delete root.dataset.nav;
+        transition.skipTransition();
+      };
     } catch {
       delete root.dataset.nav;
-      setShown(next);
+      show();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.key]);
+  }, [location, navigationType]);
 
   return shown;
 };

@@ -1,3 +1,5 @@
+import { memo, useEffect, useRef, useState } from 'react';
+import type { Event } from '@/hooks/useEvents';
 import LargeTitle from '@/components/LargeTitle';
 import BackLink from '@/components/BackLink';
 import { ArrowLeft } from 'lucide-react';
@@ -30,9 +32,10 @@ const CategoryPage = ({
   title,
   iconSrc
 }: CategoryPageProps) => {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   // Changement via les puces : pas d'animation d'ouverture (seule la liste change)
-  const fromChip = (useLocation().state as { chip?: boolean } | null)?.chip;
+  const location = useLocation();
+  const fromChip = (location.state as { chip?: boolean } | null)?.chip;
   const enter = fromChip ? '' : 'page-enter';
   const meta = getEventCategory(category);
   title = meta ? t(meta.tKey) : category === 'all' ? t('category.allTitle') : title ?? category;
@@ -91,71 +94,106 @@ const CategoryPage = ({
         {header}
 
         <div className="p-4 pt-5 space-y-4 pb-10">
-          {!events || events.length === 0 ? <EmptyState icon={CalendarDays} title={t('event.noEvents')} /> : events.map((event, i) => <Link key={event.id} to={`/event/${event.id}`} className="block group no-press">
-                {/* Carte sombre : photo, statut + prix dessus, date « OCT 30 » à côté du titre */}
-                {(() => {
-                  const d = new Date(`${event.date}T00:00:00`);
-                  const status = eventStatus(event);
-                  const showStatus = status && (status.live || ['status.soon', 'status.inHours', 'status.tomorrow', 'status.ended'].includes(status.key));
-                  const ended = status?.key === 'status.ended';
-                  return (
-                    <article
-                      className="card-shadow overflow-hidden rounded-[26px] bg-parchment p-2 text-ink"
-                      style={{ animationDelay: `${i * 0.06}s` }}
-                    >
-                      <div className="relative h-44 overflow-hidden rounded-[20px]">
-                        <ShimmerImage
-                          src={event.image_url || 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=400&q=75&fm=webp'}
-                position={focusPosition(event.image_focus)}
-                          alt={event.title}
-                          className={`h-full w-full ${ended ? 'grayscale-[.75]' : ''}`}
-                        />
-                        {showStatus && (
-                          <span className={`absolute left-2.5 top-2.5 inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium ${status!.live ? 'bg-white text-ink' : ended ? 'bg-ink/85 text-white' : 'bg-white/90 text-ink'}`}>
-                            {status!.live && <span className="size-1.5 rounded-full bg-ink" />}
-                            {t(status!.key).replace('{n}', String(status!.n ?? ''))}
-                          </span>
-                        )}
-                        <span className="absolute right-2.5 top-2.5 inline-flex h-7 items-center rounded-full bg-lime px-3 text-xs font-medium text-ink tabular">
-                          {eventPriceText(event, lang)}
-                        </span>
-                      </div>
-                      <div className={`flex items-center gap-3.5 px-2 pb-1.5 pt-3 ${ended ? 'opacity-55' : ''}`}>
-                        <div className="flex-shrink-0 border-r border-stone-200 pr-3.5 text-center leading-none">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink">
-                            {format(d, 'MMM', { locale: fr }).replace('.', '')}
-                          </p>
-                          <p className={`font-display mt-0.5 tracking-tight text-ink tabular ${isMultiDay(event) ? 'text-[20px]' : 'text-[28px]'}`}>
-                            {format(d, 'dd')}
-                            {isMultiDay(event) && `–${format(new Date(`${lastDay(event)}T00:00:00`), 'dd')}`}
-                          </p>
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="font-display text-[20px] leading-[1.05] tracking-tight text-ink line-clamp-2">{softCase(event.title)}</h3>
-                          {/* Q2 : quartier et heure en pastilles crème, plus lisibles */}
-                          <div className="mt-2 flex min-w-0 flex-wrap gap-1.5">
-                            <span className="inline-flex h-6 min-w-0 max-w-full items-center gap-1 rounded-full bg-ink/[0.05] px-2.5 text-[11.5px] font-medium text-stone-700">
-                              <MapPin size={11} strokeWidth={2.4} className="flex-shrink-0" />
-                              <span className="truncate">{softCase(event.venue)}</span>
-                            </span>
-                            {event.time && (
-                              <span className="inline-flex h-6 flex-shrink-0 items-center gap-1 rounded-full bg-ink/[0.05] px-2.5 text-[11.5px] font-medium text-stone-700 tabular">
-                                <Clock size={11} strokeWidth={2.4} />
-                                {timeRangeLabel(event)}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })()}
-              </Link>)}
+          {!events || events.length === 0 ? <EmptyState icon={CalendarDays} title={t('event.noEvents')} /> : (
+            <EventList key={location.key} pageKey={location.key} events={events} />
+          )}
         </div>
         {web && <CategoryWebFooter category={category} />}
       </div>
     </div>;
 };
+
+const BATCH_SIZE = 8;
+const pageSizes = new Map<string, number>();
+
+const EventList = ({ events, pageKey }: { events: Event[]; pageKey: string }) => {
+  // Keep all public web links discoverable. On the installed map, render just ahead of scrolling.
+  const [limit, setLimit] = useState(() =>
+    isStandalone() && 'IntersectionObserver' in window ? pageSizes.get(pageKey) ?? BATCH_SIZE : Infinity
+  );
+  const more = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const target = more.current;
+    if (!target) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      const next = limit + BATCH_SIZE;
+      // Recreate enough cards before ScrollManager restores a deep history entry.
+      pageSizes.set(pageKey, next);
+      if (pageSizes.size > 50) pageSizes.delete(pageSizes.keys().next().value);
+      setLimit(next);
+    }, { rootMargin: '1000px 0px' });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [events.length, limit, pageKey]);
+
+  return (
+    <>
+      {events.slice(0, limit).map(event => <EventItem key={event.id} event={event} />)}
+      {limit < events.length && <div ref={more} aria-hidden="true" className="h-px" />}
+    </>
+  );
+};
+
+const EventItem = memo(function EventItem({ event }: { event: Event }) {
+  const { t, lang } = useLanguage();
+  const d = new Date(`${event.date}T00:00:00`);
+  const status = eventStatus(event);
+  const showStatus = status && (status.live || ['status.soon', 'status.inHours', 'status.tomorrow', 'status.ended'].includes(status.key));
+  const ended = status?.key === 'status.ended';
+  return (
+    <Link to={`/event/${event.id}`} className="block group no-press">
+      <article className="card-shadow overflow-hidden rounded-[26px] bg-parchment p-2 text-ink">
+        <div className="relative h-44 overflow-hidden rounded-[20px]">
+          <ShimmerImage
+            src={event.image_url || 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=400&q=75&fm=webp'}
+            position={focusPosition(event.image_focus)}
+            alt={event.title}
+            className={`h-full w-full ${ended ? 'grayscale-[.75]' : ''}`}
+          />
+          {showStatus && (
+            <span className={`absolute left-2.5 top-2.5 inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium ${status!.live ? 'bg-white text-ink' : ended ? 'bg-ink/85 text-white' : 'bg-white/90 text-ink'}`}>
+              {status!.live && <span className="size-1.5 rounded-full bg-ink" />}
+              {t(status!.key).replace('{n}', String(status!.n ?? ''))}
+            </span>
+          )}
+          <span className="absolute right-2.5 top-2.5 inline-flex h-7 items-center rounded-full bg-lime px-3 text-xs font-medium text-ink tabular">
+            {eventPriceText(event, lang)}
+          </span>
+        </div>
+        <div className={`flex items-center gap-3.5 px-2 pb-1.5 pt-3 ${ended ? 'opacity-55' : ''}`}>
+          <div className="flex-shrink-0 border-r border-stone-200 pr-3.5 text-center leading-none">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink">
+              {format(d, 'MMM', { locale: fr }).replace('.', '')}
+            </p>
+            <p className={`font-display mt-0.5 tracking-tight text-ink tabular ${isMultiDay(event) ? 'text-[20px]' : 'text-[28px]'}`}>
+              {format(d, 'dd')}
+              {isMultiDay(event) && `–${format(new Date(`${lastDay(event)}T00:00:00`), 'dd')}`}
+            </p>
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="font-display text-[20px] leading-[1.05] tracking-tight text-ink line-clamp-2">{softCase(event.title)}</h3>
+            {/* Q2 : quartier et heure en pastilles crème, plus lisibles */}
+            <div className="mt-2 flex min-w-0 flex-wrap gap-1.5">
+              <span className="inline-flex h-6 min-w-0 max-w-full items-center gap-1 rounded-full bg-ink/[0.05] px-2.5 text-[11.5px] font-medium text-stone-700">
+                <MapPin size={11} strokeWidth={2.4} className="flex-shrink-0" />
+                <span className="truncate">{softCase(event.venue)}</span>
+              </span>
+              {event.time && (
+                <span className="inline-flex h-6 flex-shrink-0 items-center gap-1 rounded-full bg-ink/[0.05] px-2.5 text-[11.5px] font-medium text-stone-700 tabular">
+                  <Clock size={11} strokeWidth={2.4} />
+                  {timeRangeLabel(event)}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </article>
+    </Link>
+  );
+});
 
 const TIPS = [
   { q: 'Où acheter les billets ?', a: "Auprès de l'organisateur : ses contacts sont sur la page de chaque événement." },

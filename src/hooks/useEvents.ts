@@ -59,7 +59,6 @@ const writeCachedEvents = (data: Event[]) => {
 };
 
 export const useEvents = () => {
-  const cached = readCachedEvents();
   return useQuery({
     queryKey: ['events'],
     queryFn: async () => {
@@ -82,8 +81,8 @@ export const useEvents = () => {
       return events;
     },
     // Affichage immédiat depuis le téléphone ; daté de 0 pour forcer le rechargement en arrière-plan
-    initialData: cached?.data,
-    initialDataUpdatedAt: cached ? 0 : undefined,
+    initialData: () => readCachedEvents()?.data,
+    initialDataUpdatedAt: 0,
     staleTime: 3 * 60 * 1000, // Fresh for 3 minutes
   });
 };

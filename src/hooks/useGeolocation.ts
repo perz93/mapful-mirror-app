@@ -11,7 +11,7 @@ interface UseGeolocationReturn {
   position: GeoState | null;
   error: string | null;
   loading: boolean;
-  request: () => void;
+  request: (success?: PositionCallback, failure?: PositionErrorCallback) => void;
 }
 
 /**
@@ -26,7 +26,7 @@ export function useGeolocation(): UseGeolocationReturn {
     try {
       const saved = sessionStorage.getItem('user_geo');
       if (saved) return JSON.parse(saved);
-    } catch {}
+    } catch { /* Storage unavailable */ }
     return null;
   });
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export function useGeolocation(): UseGeolocationReturn {
     setPosition(state);
     setError(null);
     setLoading(false);
-    try { sessionStorage.setItem('user_geo', JSON.stringify(state)); } catch {}
+    try { sessionStorage.setItem('user_geo', JSON.stringify(state)); } catch { /* Storage unavailable */ }
   }, []);
 
   const handleError = useCallback((err: GeolocationPositionError) => {
@@ -53,15 +53,15 @@ export function useGeolocation(): UseGeolocationReturn {
   }, []);
 
   // Manual request — call from a button tap (preserves user gesture for iOS)
-  const request = useCallback(() => {
+  const request = useCallback((success?: PositionCallback, failure?: PositionErrorCallback) => {
     if (!navigator.geolocation) { setError('unsupported'); return; }
     setLoading(true);
     setError(null);
-    navigator.geolocation.getCurrentPosition(handleSuccess, handleError, {
-      enableHighAccuracy: true,
-      timeout: 15000,
-      maximumAge: 0,
-    });
+    navigator.geolocation.getCurrentPosition(
+      (position) => { handleSuccess(position); success?.(position); },
+      (error) => { handleError(error); failure?.(error); },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
   }, [handleSuccess, handleError]);
 
   // One-time request on mount

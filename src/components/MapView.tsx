@@ -11,7 +11,8 @@ import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { useNavigate } from 'react-router-dom';
 import { useSearch } from '@/contexts/SearchContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { useEvents } from '@/hooks/useEvents';
+import { useEvents, type Event as MapEvent } from '@/hooks/useEvents';
+import { isStandalone } from '@/components/InstallGuide';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { format, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -70,7 +71,9 @@ const OTHER_CITY_KM = 40;
 /** Rayon utilisé pour dire « pas encore d'événement près de toi » */
 const NEARBY_EVENTS_KM = 30;
 
-const MapView = () => {
+type EventMarker = L.Marker & { eventData?: MapEvent };
+
+const MapView = ({ active }: { active: boolean }) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const navigate = useNavigate();
@@ -78,12 +81,13 @@ const MapView = () => {
   const { t } = useLanguage();
   const { data: events, isLoading } = useEvents();
   const geo = useGeolocation();
+  const { request } = geo;
   // Itinéraire affiché : les recentrages automatiques ne doivent pas le cacher
   const routeActiveRef = useRef(false);
   routeActiveRef.current = !!routeDestination;
 
   const userMarkerRef = useRef<L.Marker | null>(null);
-  const markersRef = useRef<L.Marker[]>([]);
+  const markersRef = useRef<EventMarker[]>([]);
   const markerClusterGroupRef = useRef<L.MarkerClusterGroup | null>(null);
   const didAutoRecenterRef = useRef(false);
   // Ouverture « à froid » (pas de position de carte mémorisée dans la session)
@@ -92,7 +96,6 @@ const MapView = () => {
   const [otherCityPosition, setOtherCityPosition] = useState<{ lat: number; lng: number } | null>(null);
   const routeLayerRef = useRef<L.Polyline | null>(null);
   const destinationMarkerRef = useRef<L.Marker | null>(null);
-  const heatLayerRef = useRef<any>(null);
 
   // Expose map instance and route coords to RouteInfoPanel via state
   const [mapInstance, setMapInstance] = useState<L.Map | null>(null);
@@ -171,8 +174,8 @@ const MapView = () => {
 
         const markers = cluster.getAllChildMarkers();
         const typeCount: Record<string, number> = {};
-        markers.forEach((marker: any) => {
-          const type = marker.eventData?.type || 'music';
+        markers.forEach((marker: EventMarker) => {
+          const type = marker.eventData?.category || 'music';
           typeCount[type] = (typeCount[type] || 0) + 1;
         });
         const dominantType = Object.keys(typeCount).reduce((a, b) =>
@@ -306,10 +309,6 @@ const MapView = () => {
       sizeTimers.forEach(t => clearTimeout(t));
       removeBaseMap();
       markersRef.current = [];
-      if (heatLayerRef.current && mapInstanceRef.current) {
-        mapInstanceRef.current.removeLayer(heatLayerRef.current);
-        heatLayerRef.current = null;
-      }
       if (markerClusterGroupRef.current && mapInstanceRef.current) {
         mapInstanceRef.current.removeLayer(markerClusterGroupRef.current);
         markerClusterGroupRef.current = null;
@@ -360,7 +359,7 @@ const MapView = () => {
         setOtherCityPosition({ lat, lng });
       }
     }
-  }, [geo.position]);
+  }, [geo.position, t]);
 
   // Ville sans événement autour : on le dit, pour que la carte vide ne surprenne pas
   const didNearbyCheckRef = useRef(false);
@@ -376,49 +375,20 @@ const MapView = () => {
     if (!hasNearby) toast.info(t('map.noEventsNearby'));
   }, [otherCityPosition, events, isLoading, t]);
 
-  // Listen for recenter → direct getCurrentPosition (must stay in user gesture stack)
+  // Start the GPS request inside the tap handler and share the result with routing.
   useEffect(() => {
+    if (!active) return;
     const handler = () => {
-      if (!navigator.geolocation || !mapInstanceRef.current) return;
-      // Direct call — not through the hook — to preserve user gesture context for iOS
-      navigator.geolocation.getCurrentPosition(
+      request(
         (pos) => {
-          const { latitude, longitude } = pos.coords;
-          const map = mapInstanceRef.current;
-          if (!map) return;
-
-          // Update marker
-          if (!userMarkerRef.current) {
-            const userIcon = L.divIcon({
-              className: 'user-location-marker',
-              html: `<div class="user-location-pulse"></div>`,
-              iconSize: [20, 20],
-              iconAnchor: [10, 10],
-            });
-            userMarkerRef.current = L.marker([latitude, longitude], { icon: userIcon })
-              .addTo(map)
-              .bindPopup(`<div class="popup-body"><strong>${t('map.yourPosition')}</strong></div>`);
-          } else {
-            userMarkerRef.current.setLatLng([latitude, longitude]);
-          }
-
-          map.flyTo([latitude, longitude], 15, { duration: 1.5 });
-
-          // Also update sessionStorage for geo hook
-          try {
-            sessionStorage.setItem('user_geo', JSON.stringify({
-              lat: latitude, lng: longitude,
-              accuracy: pos.coords.accuracy,
-              timestamp: pos.timestamp,
-            }));
-          } catch {}
+          didCityCenterRef.current = true;
+          mapInstanceRef.current?.flyTo([pos.coords.latitude, pos.coords.longitude], 15, { duration: 1.5 });
         },
         (err) => {
           if (err.code === 1) {
             // Permission denied — on iOS/Android, can't re-ask, must go to settings
             const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
-            if (isIOS && isStandalone) {
+            if (isIOS && isStandalone()) {
               toast.info(t('map.iosVibe'), { duration: 6000 });
             } else if (isIOS) {
               toast.info(t('map.iosSafari'), { duration: 6000 });
@@ -428,13 +398,12 @@ const MapView = () => {
           } else {
             toast.error(t('map.gpsNotFound'));
           }
-        },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        }
       );
     };
     window.addEventListener('recenterMap', handler);
     return () => window.removeEventListener('recenterMap', handler);
-  }, []);
+  }, [active, request, t]);
 
   // Listen for external "fly to" requests (e.g., from search suggestions)
   useEffect(() => {
@@ -449,21 +418,13 @@ const MapView = () => {
   }, []);
 
   // ========================================
-  // Events markers + heatmap
+  // Create markers once per dataset. The filter effect adds them in one batch.
   // ========================================
   useEffect(() => {
     if (!mapInstance || !markerClusterGroupRef.current || !events || isLoading) return;
 
     const map = mapInstance;
-    const markerClusterGroup = markerClusterGroupRef.current;
-
     markersRef.current = [];
-    markerClusterGroup.clearLayers();
-
-    if (heatLayerRef.current) {
-      map.removeLayer(heatLayerRef.current);
-      heatLayerRef.current = null;
-    }
 
     // P4 : étiquette avec mini photo + nom court (heure affichée quand l'événement est sélectionné)
     const createCustomIcon = (imageUrl: string, eventType: string, title: string, time: string) => {
@@ -512,7 +473,7 @@ const MapView = () => {
     });
 
     events.forEach((event) => {
-      const marker = L.marker([event.latitude, event.longitude], {
+      const marker: EventMarker = L.marker([event.latitude, event.longitude], {
         icon: createCustomIcon(event.image_url || '', event.category, event.title, event.time),
       });
 
@@ -555,15 +516,8 @@ const MapView = () => {
 
       marker.bindPopup(popup);
 
-      (marker as any).eventData = {
-        ...event,
-        type: event.category,
-        lat: event.latitude,
-        lng: event.longitude,
-        image: event.image_url,
-      };
+      marker.eventData = event;
       markersRef.current.push(marker);
-      markerClusterGroup.addLayer(marker);
 
       marker.on('click', () => {
         const key = `${event.latitude}-${event.longitude}`;
@@ -751,16 +705,15 @@ const MapView = () => {
 
     const now = new Date();
 
-    markersRef.current.forEach((marker) => {
-      const eventData = (marker as any).eventData;
-      if (!eventData) return;
+    const visible = markersRef.current.filter(({ eventData }) => {
+      if (!eventData) return false;
 
       const matchesSearch = !query ||
         fuzzyMatch(eventData.title, query) ||
         fuzzyMatch(eventData.venue, query) ||
         fuzzyMatch(eventCity(eventData) ?? '', query) ||
         fuzzyMatch(eventData.city ?? '', query) ||
-        fuzzyMatch(eventData.type, query);
+        fuzzyMatch(eventData.category, query);
 
       const matchesCategory = selectedCategories.length === 0 ||
         selectedCategories.includes(normalizeEventCategory(eventData.category));
@@ -769,7 +722,7 @@ const MapView = () => {
       if (distanceFilter && geo.position) {
         const dist = getDistanceKm(
           geo.position.lat, geo.position.lng,
-          eventData.lat, eventData.lng
+          eventData.latitude, eventData.longitude
         );
         matchesDistance = dist <= distanceFilter;
       }
@@ -787,25 +740,26 @@ const MapView = () => {
         matchesPrice = !!eventData.is_paid;
       }
 
-      if (matchesSearch && matchesCategory && matchesCity && matchesDistance && matchesDate && matchesPrice) {
-        clusterGroup.addLayer(marker);
-      }
+      return matchesSearch && matchesCategory && matchesCity && matchesDistance && matchesDate && matchesPrice;
     });
-  }, [searchQuery, selectedCategories, cityFilter, distanceFilter, dateFilter, priceFilter, geo.position]);
+    clusterGroup.addLayers(visible);
+  }, [events, isLoading, mapInstance, searchQuery, selectedCategories, cityFilter, distanceFilter, dateFilter, priceFilter, geo.position]);
 
   return (
     <>
       <div ref={mapRef} className="absolute inset-0 z-0" />
 
-      <RouteInfoPanel
-        distanceKm={routeInfo.distanceKm}
-        durationMin={routeInfo.durationMin}
-        loading={routeInfo.loading}
-        error={routeInfo.error}
-        needsLocation={routeInfo.needsLocation}
-        mapInstance={mapInstance}
-        routeCoordinates={routeCoordinates}
-      />
+      {active && (
+        <RouteInfoPanel
+          distanceKm={routeInfo.distanceKm}
+          durationMin={routeInfo.durationMin}
+          loading={routeInfo.loading}
+          error={routeInfo.error}
+          needsLocation={routeInfo.needsLocation}
+          mapInstance={mapInstance}
+          routeCoordinates={routeCoordinates}
+        />
+      )}
     </>
   );
 };
