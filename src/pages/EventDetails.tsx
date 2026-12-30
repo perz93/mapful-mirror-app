@@ -3,7 +3,8 @@ import OrganizerCard from '@/components/OrganizerCard';
 import { ArrowLeft, MapPin, Share2, Heart, Bell, BellRing, Users, Pencil, CalendarDays, Clock, Ticket } from 'lucide-react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { useQuery } from '@tanstack/react-query';
+import type { Tables } from '@/integrations/supabase/types';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -47,8 +48,21 @@ const EventDetails = () => {
   }, []);
   const [reminderSet, setReminderSet] = useState(false);
 
+  const queryClient = useQueryClient();
   const { data: event, isLoading, error } = useQuery({
     queryKey: ['event', id],
+    placeholderData: () => {
+      const lists = queryClient.getQueryCache().findAll({
+        queryKey: ['events'],
+        predicate: ({ queryKey, state }) => state.dataUpdatedAt > 0 &&
+          (queryKey.length === 1 || queryKey[1] === 'category' || queryKey[1] === 'featured'),
+      });
+      for (const { state } of lists.sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)) {
+        const events = state.data as Tables<'events'>[] | undefined;
+        const cached = events?.find(item => item.id === id && item.is_published);
+        if (cached) return cached;
+      }
+    },
     queryFn: async () => {
       if (!id) throw new Error('Event ID is required');
 
@@ -238,7 +252,7 @@ const EventDetails = () => {
             onClick={() => event.image_url && setLightboxOpen(true)}
             className="relative m-2 h-[240px] cursor-zoom-in overflow-hidden rounded-[22px] bg-[#e8e8e8]"
           >
-            <ShimmerImage width={1080}
+            <ShimmerImage
               src={event.image_url || 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=640&q=75&fm=webp'}
               alt={event.title}
               className="absolute inset-0 h-full w-full"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import MapView from "@/components/MapView";
 import MapControls from "@/components/MapControls";
 import EventCard from "@/components/EventCard";
@@ -8,7 +8,11 @@ import Landing from "@/pages/Landing";
 import { isStandalone } from "@/components/InstallGuide";
 
 // Navigateur : page vitrine qui pousse à installer. App installée : la carte.
-const Index = ({ active }: { active: boolean }) => {
+const Index = ({ active, visible = active }: { active: boolean; visible?: boolean }) => {
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (root.current) root.current.inert = !active;
+  }, [active]);
   const [visited, setVisited] = useState(active);
   useEffect(() => {
     if (active) setVisited(true);
@@ -19,16 +23,25 @@ const Index = ({ active }: { active: boolean }) => {
 
   return (
     <div
+      ref={root}
       aria-hidden={!active}
       className={`mx-auto flex h-screen max-w-md flex-col overflow-hidden bg-background ${
-        active ? "relative" : "invisible pointer-events-none fixed inset-0"
+        visible ? "relative isolate" : "invisible pointer-events-none fixed inset-0 isolate"
       }`}
     >
+      <MapContent visible={visible} />
+    </div>
+  );
+};
+
+const MapContent = memo(function MapContent({ visible }: { visible: boolean }) {
+  return (
+    <>
       <div className="relative flex-1 overflow-hidden">
-        <div className="h-full w-full page-enter">
-          <MapView active={active} />
+        <div className="h-full w-full">
+          <MapView active={visible} />
         </div>
-        {active && (
+        {visible && (
           <>
             <TopMenu />
             <MapControls />
@@ -36,9 +49,9 @@ const Index = ({ active }: { active: boolean }) => {
           </>
         )}
       </div>
-      {active && <BottomNavigation className="my-0 py-0 pb-0 pt-[4px]" />}
-    </div>
+      {visible && <BottomNavigation className="my-0 py-0 pb-0 pt-[4px]" />}
+    </>
   );
-};
+});
 
 export default Index;

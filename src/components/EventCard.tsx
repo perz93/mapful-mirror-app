@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { sizedImage } from '@/lib/imageSize';
 import ShimmerImage from './ShimmerImage';
 import { Link } from 'react-router-dom';
 import { MapPin, Clock, ArrowRight } from 'lucide-react';
@@ -38,17 +39,20 @@ const EventCard = () => {
     const cache = decodedRef.current;
     if (!cache.has(url)) {
       const img = new Image();
-      img.src = url;
+      img.src = sizedImage(url, 800);
       cache.set(url, img.decode().catch(() => undefined));
     }
     return cache.get(url)!;
   };
 
   useEffect(() => {
-    events?.forEach((event) => decodeImage(event.image_url));
     // Liste (re)chargée : on se place directement au bon événement, sans animation
     if (events?.length) setCurrentIndex(indexAt(events.length));
   }, [events]);
+
+  useEffect(() => {
+    if (events && events.length > 1) void decodeImage(events[(currentIndex + 1) % events.length].image_url);
+  }, [events, currentIndex]);
 
   useEffect(() => {
     if (!events || events.length < 2) return;
@@ -105,7 +109,7 @@ const EventCard = () => {
 
   // Partie de l'affiche montrée dans le bandeau : choisie par l'organisateur, sinon détectée automatiquement
   const shown = events?.length ? events[Math.min(currentIndex, events.length - 1)] : null;
-  const focus = useImageFocus(shown?.image_url, shown?.image_focus);
+  const focus = useImageFocus(shown?.image_url && sizedImage(shown.image_url, 800), shown?.image_focus);
 
   if (isLoading) {
     return <EventCardSkeleton />;

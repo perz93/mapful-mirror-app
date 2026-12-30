@@ -109,7 +109,7 @@ const pageSizes = new Map<string, number>();
 const EventList = ({ events, pageKey }: { events: Event[]; pageKey: string }) => {
   // Keep all public web links discoverable. On the installed map, render just ahead of scrolling.
   const [limit, setLimit] = useState(() =>
-    isStandalone() && 'IntersectionObserver' in window ? pageSizes.get(pageKey) ?? BATCH_SIZE : Infinity
+    isStandalone() && 'IntersectionObserver' in window ? pageSizes.get(pageKey) ?? 4 : Infinity
   );
   const more = useRef<HTMLDivElement>(null);
 
@@ -124,7 +124,7 @@ const EventList = ({ events, pageKey }: { events: Event[]; pageKey: string }) =>
       pageSizes.set(pageKey, next);
       if (pageSizes.size > 50) pageSizes.delete(pageSizes.keys().next().value);
       setLimit(next);
-    }, { rootMargin: '1000px 0px' });
+    }, { root: target.closest('.nav-scroll'), rootMargin: '370px 0px' });
     observer.observe(target);
     return () => observer.disconnect();
   }, [events.length, limit, pageKey]);

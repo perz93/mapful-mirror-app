@@ -1,24 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Location, NavigationType } from 'react-router-dom';
-
-const STORAGE_KEY = 'upvibe-scroll-positions';
-const MAX_ENTRIES = 50;
-
-const readStore = (): Record<string, number> => {
-  try {
-    return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '{}');
-  } catch {
-    return {};
-  }
-};
-
-const writeStore = (store: Record<string, number>) => {
-  try {
-    const keys = Object.keys(store);
-    if (keys.length > MAX_ENTRIES) keys.slice(0, keys.length - MAX_ENTRIES).forEach((k) => delete store[k]);
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-  } catch { /* stockage indisponible */ }
-};
+import { readStore, writeStore } from '@/lib/navigation';
 
 /**
  * Position de défilement, page par page :

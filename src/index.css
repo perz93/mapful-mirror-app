@@ -843,6 +843,59 @@ All colors MUST be HSL.
     animation: zoomSmooth 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
+  /* Each installed screen scrolls inside a viewport-sized, non-scrolling frame.
+     The frame anchors fixed controls, even while its transform is animated. */
+  .nav-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+    contain: layout paint;
+    background: #f4f3ef;
+  }
+  .nav-screen[data-active="false"] {
+    z-index: 1;
+    pointer-events: none;
+  }
+  .nav-scroll {
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .nav-screen .page-enter { animation: none !important; }
+  .nav-screen:has([role="dialog"][aria-modal="true"]) .nav-scroll { overflow-y: hidden; }
+  .nav-screen:has([aria-modal="true"]) ~ .home-fab,
+  .nav-screen[data-motion] ~ .home-fab { visibility: hidden; }
+  .nav-screen[data-motion="enter"],
+  .nav-screen[data-motion="leave"] {
+    z-index: 3;
+    box-shadow: -8px 0 24px rgb(20 20 15 / 0.1);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-screen[data-motion="enter"] {
+      animation: screen-enter 310ms cubic-bezier(.24, .72, .27, 1) both;
+    }
+    .nav-screen[data-motion="leave"] {
+      animation: screen-leave 270ms cubic-bezier(.28, .64, .34, 1) both;
+    }
+    .nav-screen[data-motion="appear"] {
+      animation: screen-appear 200ms ease-out both;
+    }
+  }
+  @keyframes screen-enter {
+    from { transform: translate3d(100%, 0, 0); }
+    to { transform: translate3d(0, 0, 0); }
+  }
+  @keyframes screen-leave {
+    from { transform: translate3d(var(--exit-x, 0px), 0, 0); }
+    to { transform: translate3d(100%, 0, 0); }
+  }
+  @keyframes screen-appear {
+    from { transform: translate3d(20px, 0, 0); opacity: .8; }
+    to { transform: translate3d(0, 0, 0); opacity: 1; }
+  }
+
   /* Opacity alone keeps fixed controls anchored on older browsers. */
   @keyframes pageEnter {
     from { opacity: 0.55; }

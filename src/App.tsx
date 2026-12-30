@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, matchRoutes, useRoutes } from "react-router-dom";
+import { BrowserRouter, Navigate, matchRoutes, useLocation, useRoutes } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SearchProvider } from "@/contexts/SearchContext";
 import { NotificationProvider } from "@/contexts/NotificationContext";
@@ -17,6 +17,20 @@ import { usePWATheme } from "@/hooks/usePWATheme";
 import { useProximityNotifications } from "@/hooks/useProximityNotifications";
 import { useNotificationSync } from "@/hooks/useNotificationInbox";
 import Index from "./pages/Index";
+import Concerts from "./pages/Concerts";
+import Sports from "./pages/Sports";
+import Nightlife from "./pages/Nightlife";
+import AllEvents from "./pages/AllEvents";
+import Family from "./pages/Family";
+import Conferences from "./pages/Conferences";
+import Workshops from "./pages/Workshops";
+import Festivals from "./pages/Festivals";
+import Shows from "./pages/Shows";
+import Exhibitions from "./pages/Exhibitions";
+import Brunch from "./pages/Brunch";
+import Religious from "./pages/Religious";
+import Other from "./pages/Other";
+import NavigationStack from "@/components/NavigationStack";
 import { CategoryPageSkeleton, EventDetailsSkeleton } from "@/components/PageSkeleton";
 import { usePageTransition } from "@/hooks/usePageTransition";
 
@@ -42,26 +56,25 @@ const page = (path: string, load: () => Promise<PageModule>) => {
 };
 
 const eventPage = page("/event/:id", () => import("./pages/EventDetails"));
-const allEventsPage = page("/evenements", () => import("./pages/AllEvents"));
 
 const routes = [
   { path: "/", element: null },
-  page("/concerts", () => import("./pages/Concerts")),
-  page("/sports", () => import("./pages/Sports")),
+  { path: "/concerts", element: <Concerts /> },
+  { path: "/sports", element: <Sports /> },
   { path: "/food", element: <Navigate to="/brunch" replace /> },
   { path: "/arts", element: <Navigate to="/exhibitions" replace /> },
   { path: "/meetups", element: <Navigate to="/conferences" replace /> },
-  page("/soirees", () => import("./pages/Nightlife")),
-  allEventsPage,
-  page("/famille", () => import("./pages/Family")),
-  page("/conferences", () => import("./pages/Conferences")),
-  page("/workshops", () => import("./pages/Workshops")),
-  page("/festivals", () => import("./pages/Festivals")),
-  page("/shows", () => import("./pages/Shows")),
-  page("/exhibitions", () => import("./pages/Exhibitions")),
-  page("/brunch", () => import("./pages/Brunch")),
-  page("/religious", () => import("./pages/Religious")),
-  page("/autres", () => import("./pages/Other")),
+  { path: "/soirees", element: <Nightlife /> },
+  { path: "/evenements", element: <AllEvents /> },
+  { path: "/famille", element: <Family /> },
+  { path: "/conferences", element: <Conferences /> },
+  { path: "/workshops", element: <Workshops /> },
+  { path: "/festivals", element: <Festivals /> },
+  { path: "/shows", element: <Shows /> },
+  { path: "/exhibitions", element: <Exhibitions /> },
+  { path: "/brunch", element: <Brunch /> },
+  { path: "/religious", element: <Religious /> },
+  { path: "/autres", element: <Other /> },
   eventPage,
   page("/my-account", () => import("./pages/MyAccount")),
   page("/create-event", () => import("./pages/CreateEvent")),
@@ -93,10 +106,7 @@ const AppContent = () => {
   useProximityNotifications();
   useNotificationSync();
 
-  const shown = usePageTransition();
-  const path = shown.location.pathname;
-  const content = useRoutes(routes, shown.location);
-  const home = path === "/";
+  const home = useLocation().pathname === "/";
 
   useEffect(() => {
     const warmLink = (event: Event) => {
@@ -113,9 +123,7 @@ const AppContent = () => {
 
   useEffect(() => {
     if (!home || !isStandalone()) return;
-    // Only warm the two common destinations from the installed map.
     const warm = () => {
-      void allEventsPage.preload().catch(() => {});
       void eventPage.preload().catch(() => {});
     };
     if (window.requestIdleCallback) {
@@ -126,13 +134,17 @@ const AppContent = () => {
     return () => window.clearTimeout(id);
   }, [home]);
 
+  return isStandalone() ? <NavigationStack routes={routes} /> : <WebPages />;
+};
+
+const WebPages = () => {
+  const shown = usePageTransition();
+  const path = shown.location.pathname;
+  const content = useRoutes(routes, shown.location);
   return (
     <>
       <ScrollManager location={shown.location} navigationType={shown.navigationType} />
-      {/* Keep the map in a stable router context so navigation never rebuilds Leaflet. */}
-      <Routes location="/">
-        <Route path="/" element={<Index active={home} />} />
-      </Routes>
+      {path === "/" && <Index active />}
       <Suspense fallback={path.startsWith("/event/") ? <EventDetailsSkeleton /> : <CategoryPageSkeleton />}>
         {content}
       </Suspense>
@@ -144,7 +156,7 @@ const AppContent = () => {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <Sonner />
-    <BrowserRouter future={{ v7_startTransition: true }}>
+    <BrowserRouter future={{ v7_startTransition: !isStandalone() }}>
       <LanguageProvider>
       <AuthProvider>
         <SearchProvider>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import BackLink from '@/components/BackLink';
 import { createPortal } from 'react-dom';
+import { isStandalone } from './InstallGuide';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 
@@ -82,7 +83,7 @@ const LargeTitle = ({ children, className = '', compactTitle, backTo, right }: L
       <h1 ref={ref} className={className}>
         {children}
       </h1>
-      {typeof document !== 'undefined' && createPortal(bar, document.body)}
+      {isStandalone() ? bar : createPortal(bar, document.body)}
     </>
   );
 };

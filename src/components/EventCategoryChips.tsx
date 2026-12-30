@@ -11,8 +11,10 @@ const EventCategoryChips = ({ active }: { active: string }) => {
 
   // Amène la puce active dans le champ de vision
   useEffect(() => {
-    const el = rowRef.current?.querySelector<HTMLElement>('[data-active="true"]');
-    el?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    const row = rowRef.current;
+    const el = row?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!row || !el) return;
+    row.scrollLeft = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
   }, [active]);
 
   const chip = (on: boolean) =>

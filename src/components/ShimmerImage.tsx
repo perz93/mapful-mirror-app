@@ -25,34 +25,38 @@ interface ShimmerImageProps {
 const shown = new Set<string>();
 
 const ShimmerImage = ({ src, alt, className = '', onClick, loading = 'lazy', position, width = 800 }: ShimmerImageProps) => {
+  const url = sizedImage(src, width);
   const imgRef = useRef<HTMLImageElement>(null);
-  const [ready, setReady] = useState(() => shown.has(src));
+  const [ready, setReady] = useState(() => shown.has(url));
 
   const markReady = useCallback(() => {
     const img = imgRef.current;
     if (!img) return;
-    const done = () => { shown.add(img.currentSrc || img.src); shown.add(src); setReady(true); };
+    const done = () => {
+      if (imgRef.current !== img || img.getAttribute('src') !== url) return;
+      shown.add(url);
+      setReady(true);
+    };
     if (typeof img.decode === 'function') img.decode().then(done, done);
     else done();
-  }, [src]);
+  }, [url]);
 
   // Image déjà en cache : `load` a pu se produire avant le montage de React.
   useEffect(() => {
-    if (shown.has(src)) { setReady(true); return; }
+    if (shown.has(url)) { setReady(true); return; }
     setReady(false);
     if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) markReady();
-  }, [src, markReady]);
+  }, [url, markReady]);
 
   return (
     <div className={`relative overflow-hidden ${className}`} onClick={onClick}>
       {!ready && <div aria-hidden className="absolute inset-0 skeleton pointer-events-none" />}
       <img
         ref={imgRef}
-        src={sizedImage(src, width)}
+        src={url}
         alt={alt}
-        // Déjà vue : chargement immédiat et décodage synchrone, pas d'image vide au retour
-        loading={shown.has(src) ? 'eager' : loading}
-        decoding={shown.has(src) ? 'sync' : 'async'}
+        loading={shown.has(url) ? 'eager' : loading}
+        decoding="async"
         onLoad={markReady}
         onError={() => setReady(true)}
         style={position ? { objectPosition: position } : undefined}
