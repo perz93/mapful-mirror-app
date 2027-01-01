@@ -56,6 +56,7 @@ const page = (path: string, load: () => Promise<PageModule>) => {
 };
 
 const eventPage = page("/event/:id", () => import("./pages/EventDetails"));
+const marketplacePage = page("/marketplace", () => import("./pages/Marketplace"));
 
 const routes = [
   { path: "/", element: null },
@@ -82,7 +83,7 @@ const routes = [
   page("/edit-event/:id", () => import("./pages/EditEvent")),
   page("/settings", () => import("./pages/Settings")),
   page("/auth", () => import("./pages/Auth")),
-  page("/marketplace", () => import("./pages/Marketplace")),
+  marketplacePage,
   page("/create-listing", () => import("./pages/CreateListing")),
   page("/edit-listing/:id", () => import("./pages/EditListing")),
   page("/listing/:id", () => import("./pages/ListingDetails")),
@@ -125,6 +126,7 @@ const AppContent = () => {
     if (!home || !isStandalone()) return;
     const warm = () => {
       void eventPage.preload().catch(() => {});
+      void marketplacePage.preload().catch(() => {});
     };
     if (window.requestIdleCallback) {
       const id = window.requestIdleCallback(warm, { timeout: 2500 });

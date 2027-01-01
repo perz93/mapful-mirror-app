@@ -1,7 +1,8 @@
 import { useBackNavigation } from '@/hooks/useBackNavigation';
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Tables } from '@/integrations/supabase/types';
 import { supabase } from '@/integrations/supabase/client';
 import { ArrowLeft, Tag, Share2, Pencil, MapPin, Banknote } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -33,8 +34,17 @@ const ListingDetails = () => {
   const { user } = useAuth();
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
+  const queryClient = useQueryClient();
   const { data: listing, isLoading, error } = useQuery({
     queryKey: ['listing', id],
+    placeholderData: () => {
+      const lists = queryClient.getQueryCache().findAll({ queryKey: ['marketplace-listings'] });
+      for (const { state } of lists.sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)) {
+        const items = state.data as Tables<'marketplace_listings'>[] | undefined;
+        const cached = items?.find(item => item.id === id && item.is_published);
+        if (cached) return cached;
+      }
+    },
     queryFn: async () => {
       const { data, error } = await supabase
         .from('marketplace_listings')

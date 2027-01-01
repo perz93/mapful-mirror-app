@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect } from 'react';
 
 export const PageActiveContext = createContext(true);
+export const PageEnteringContext = createContext(false);
 
 const SITE = 'Upvibe';
 const DEFAULT_TITLE = 'Upvibe — Découvre les events à Abidjan';

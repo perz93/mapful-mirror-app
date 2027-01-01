@@ -3,7 +3,7 @@ import { Route, Routes, useLocation, useNavigationType, useRoutes, type RouteObj
 import type { DisplayedRoute } from '@/hooks/usePageTransition';
 import { EVENT_CATEGORIES } from '@/lib/eventCategories';
 import { BackRequestContext } from '@/hooks/useBackNavigation';
-import { PageActiveContext } from '@/hooks/usePageMeta';
+import { PageActiveContext, PageEnteringContext } from '@/hooks/usePageMeta';
 import { readStore, writeStore } from '@/lib/navigation';
 import Index from '@/pages/Index';
 import HomeFab from './HomeFab';
@@ -83,9 +83,8 @@ function Screen({ route, routes, motion, active, finish, depth }: {
   const scroller = useRef<HTMLDivElement>(null);
   const lastKey = useRef(route.location.key);
   // Let the compositor start moving the sheet before React lays out the cards.
-  const [preview, setPreview] = useState(
-    motion === 'enter' && route.navigationType === 'PUSH' && lists.has(route.location.pathname)
-  );
+  const entering = motion === 'enter' && route.navigationType === 'PUSH';
+  const [preview, setPreview] = useState(entering && lists.has(route.location.pathname));
   useEffect(() => {
     if (preview) startTransition(() => setPreview(false));
   }, [preview]);
@@ -151,7 +150,11 @@ function Screen({ route, routes, motion, active, finish, depth }: {
                 <div className="mt-8 h-64 rounded-[26px] bg-parchment" />
                 <div className="mt-4 h-64 rounded-[26px] bg-parchment" />
               </div>
-            ) : <Page route={route} routes={routes} />}
+            ) : (
+              <PageEnteringContext.Provider value={entering}>
+                <Page route={route} routes={routes} />
+              </PageEnteringContext.Provider>
+            )}
           </PageActiveContext.Provider>
         </div>
       </div>

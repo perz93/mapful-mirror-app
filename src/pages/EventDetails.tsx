@@ -47,7 +47,6 @@ const EventDetails = () => {
     };
     ticketObserver.current = new ResizeObserver(place);
     ticketObserver.current.observe(el);
-    place();
   }, []);
   const [reminderSet, setReminderSet] = useState(false);
 
@@ -247,7 +246,7 @@ const EventDetails = () => {
         style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 76px)' }}
       >
         {/* D3 : la page est un billet qui flotte, l'ombre douce suit les encoches */}
-        <div style={{ filter: 'drop-shadow(0 26px 30px rgba(20,20,15,0.16)) drop-shadow(0 4px 6px rgba(20,20,15,0.06))' }}>
+        <div className="ticket-shadow">
         <article ref={ticketRef} className="ticket-notches relative overflow-hidden rounded-[28px] bg-parchment dark:bg-stone-900">
           <div
             onClick={() => event.image_url && setLightboxOpen(true)}

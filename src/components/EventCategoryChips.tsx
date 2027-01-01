@@ -14,7 +14,12 @@ const EventCategoryChips = ({ active }: { active: string }) => {
     const row = rowRef.current;
     const el = row?.querySelector<HTMLElement>('[data-active="true"]');
     if (!row || !el) return;
-    row.scrollLeft = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
+    const observer = new ResizeObserver(() => {
+      row.scrollLeft = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
+      observer.disconnect();
+    });
+    observer.observe(row);
+    return () => observer.disconnect();
   }, [active]);
 
   const chip = (on: boolean) =>

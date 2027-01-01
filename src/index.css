@@ -212,7 +212,7 @@ body {
   background: #fafaf8 !important;
 }
 
-.map-tiles {
+.map-tiles .leaflet-tile {
   /* Teinte chaude et désaturée pour rester dans la palette parchemin */
   filter: saturate(0.7) sepia(0.12) brightness(1.03) contrast(0.96);
 }
@@ -872,6 +872,9 @@ All colors MUST be HSL.
     overflow-y: auto;
     overscroll-behavior-y: contain;
   }
+  .ticket-shadow {
+    filter: drop-shadow(0 26px 30px rgb(20 20 15 / 0.16)) drop-shadow(0 4px 6px rgb(20 20 15 / 0.06));
+  }
   .nav-screen .page-enter { animation: none !important; }
   .nav-screen:has([role="dialog"][aria-modal="true"]) .nav-scroll { overflow-y: hidden; }
   .nav-screen:has([aria-modal="true"]) ~ .home-fab,
@@ -882,6 +885,20 @@ All colors MUST be HSL.
     box-shadow: -8px 0 24px rgb(20 20 15 / 0.1);
   }
   @media (prefers-reduced-motion: no-preference) {
+    /* Only the two moving surfaces need their own layers. Avoid sampling a
+       changing backdrop or redrawing loading highlights on every frame. */
+    .nav-screen[data-motion], [data-depth] { will-change: transform; }
+    :is(.nav-screen[data-motion], [data-depth]) :is(.sticky-chips, .backdrop-blur-md, .backdrop-blur-sm) {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    :is(.nav-screen[data-motion], [data-depth]) .skeleton::after { animation: none; }
+    :is(.nav-screen[data-motion], [data-depth]) .ticket-shadow {
+      filter: none;
+      border-radius: 28px;
+      box-shadow: 0 16px 36px rgb(20 20 15 / 0.13);
+    }
+    [data-depth] .user-location-pulse { animation-play-state: paused; }
     /* Both surfaces and the shade use the same clock, including on reversal. */
     .nav-screen[data-motion],
     [data-depth],

@@ -4,14 +4,13 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useSearch } from '@/contexts/SearchContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 import { EVENT_CATEGORIES } from '@/lib/eventCategories';
-import { useEvents } from '@/hooks/useEvents';
+import { useEvents, type Event } from '@/hooks/useEvents';
 import { CITIES, eventCity, findCity, normalizeName } from '@/lib/cities';
 import { DATE_FILTERS, matchesDateFilter } from '@/lib/dateFilters';
 
@@ -22,16 +21,19 @@ interface BottomNavigationProps {
 }
 
 
-const BottomNavigation = ({ className = "", visible }: BottomNavigationProps) => {
-  const location = useLocation();
-  const scrollRef = useRef<HTMLDivElement | null>(null);
+function SearchFilters({ events }: { events?: Event[] }) {
   const {
     searchQuery, setSearchQuery, selectedCategories, setSelectedCategories, toggleCategory,
-    distanceFilter, setDistanceFilter, cityFilter, setCityFilter, activeFilterCount, clearFilters, searchOpen, setSearchOpen,
+    distanceFilter, setDistanceFilter, cityFilter, setCityFilter, activeFilterCount, clearFilters, setSearchOpen,
     dateFilter, setDateFilter,
   } = useSearch();
   const { t } = useLanguage();
-  const { data: events } = useEvents();
+  const dateCounts = useMemo(() => {
+    const now = new Date();
+    return DATE_FILTERS.map(({ id }) =>
+      id === 'all' ? 0 : (events ?? []).filter(event => matchesDateFilter(event, id, now)).length
+    );
+  }, [events]);
 
   // Villes où il y a des publications, les plus actives d'abord
   const { cityCounts, cityPoints, cities } = useMemo(() => {
@@ -80,6 +82,238 @@ const BottomNavigation = ({ className = "", visible }: BottomNavigationProps) =>
     if (target) window.dispatchEvent(new CustomEvent('map:flyto', { detail: target }));
   };
 
+  const handleSearch = () => {
+    setSearchOpen(false);
+  };
+
+  return (
+    <div className="bg-white rounded-3xl border border-stone-200 overflow-hidden">
+      {/* Header */}
+      <div className="px-5 pt-5 pb-3 flex items-center justify-between">
+        <DialogTitle className="text-[28px] leading-none font-medium tracking-tighter text-ink">
+          {t('nav.search')}
+        </DialogTitle>
+        <button
+          onClick={() => setSearchOpen(false)}
+          aria-label={t('nav.clearBtn')}
+          className="h-11 w-11 rounded-full bg-canvas flex items-center justify-center hover:bg-stone-200 transition-all active:scale-95"
+        >
+          <X size={20} strokeWidth={2} className="text-ink" />
+        </button>
+      </div>
+
+      {/* Search input */}
+      <div className="px-5 pb-4">
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-500" size={16} />
+          <input
+            type="text"
+            placeholder={t('nav.searchPlaceholder')}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(); }}
+            onFocus={(e) => e.currentTarget.select()}
+            enterKeyHint="search"
+            className="w-full h-12 pl-10 pr-12 rounded-full bg-canvas border border-transparent text-ink placeholder:text-stone-400 focus:outline-none focus:bg-white focus:border-stone-300 text-[15px]"
+            autoFocus
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label={t('nav.clearBtn')}
+              className="absolute right-2 top-1/2 -translate-y-1/2 flex size-8 items-center justify-center rounded-full bg-stone-200 text-ink active:scale-95 transition-transform"
+            >
+              <X size={14} strokeWidth={2} />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Divider */}
+      <div className="h-px bg-stone-200 mx-5" />
+
+      {/* Categories */}
+      <div className="px-5 py-2.5 space-y-2">
+        <div className="flex items-center justify-between">
+          <p className="eyebrow text-stone-500">{t('nav.categories')}</p>
+          {selectedCategories.length > 0 && (
+            <button onClick={() => setSelectedCategories([])} className="text-xs text-ink font-medium link-underline">
+              {t('nav.clearBtn')}
+            </button>
+          )}
+        </div>
+        <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 scrollbar-hide">
+          <button
+            onClick={() => setSelectedCategories([])}
+            className={`h-8 px-3.5 flex-shrink-0 whitespace-nowrap rounded-full border text-[13px] font-medium transition-all active:scale-95 ${
+              selectedCategories.length === 0
+                ? 'bg-ink text-parchment border-ink'
+                : 'bg-white text-stone-700 border-stone-200 hover:border-ink'
+            }`}
+          >
+            {t('nav.allDistance')}
+          </button>
+          {EVENT_CATEGORIES.map((category) => (
+            <button
+              key={category.value}
+              onClick={() => toggleCategory(category.value)}
+              className={`h-8 px-3.5 flex-shrink-0 whitespace-nowrap rounded-full border text-[13px] font-medium transition-all active:scale-95 ${
+                selectedCategories.includes(category.value)
+                  ? 'bg-ink text-parchment border-ink'
+                  : 'bg-white text-stone-700 border-stone-200 hover:border-ink'
+              }`}
+            >
+              {t(category.tKey)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+
+      {/* Quand : aujourd'hui, demain, ce week-end… (avec le nombre d'événements) */}
+      <div className="px-5 py-2.5 space-y-2">
+        <p className="eyebrow text-stone-500">{t('nav.when')}</p>
+        <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 scrollbar-hide">
+          {DATE_FILTERS.map((opt, index) => {
+            const count = dateCounts[index];
+            const active = dateFilter === opt.id;
+            return (
+              <button
+                key={opt.id}
+                onClick={() => setDateFilter(active && opt.id !== 'all' ? 'all' : opt.id)}
+                className={`h-8 px-3.5 flex-shrink-0 whitespace-nowrap rounded-full border text-[13px] font-medium transition-all active:scale-95 inline-flex items-center gap-1.5 ${
+                  active ? 'bg-ink text-parchment border-ink' : 'bg-white text-stone-700 border-stone-200 hover:border-ink'
+                }`}
+              >
+                {t(opt.tKey)}
+                {count > 0 && <span className={active ? 'text-parchment/60' : 'text-stone-400'}>{count}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Ville */}
+      <div className="px-5 py-2.5 space-y-2">
+        <p className="eyebrow text-stone-500">{t('nav.city')}</p>
+        <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 scrollbar-hide">
+          <button
+            onClick={() => setCitySearchOpen((o) => !o)}
+            className={`h-8 px-3.5 flex-shrink-0 whitespace-nowrap rounded-full border border-dashed text-[13px] font-medium transition-all active:scale-95 inline-flex items-center gap-1.5 ${
+              citySearchOpen ? 'border-ink text-ink' : 'border-stone-300 text-stone-600'
+            }`}
+          >
+            <Search size={13} strokeWidth={2} />
+            {t('nav.otherCity')}
+          </button>
+          {[{ name: null as string | null, label: t('nav.allDistance'), count: 0 },
+            ...topCities.map(([name, count]) => ({ name: name as string | null, label: name, count }))].map((opt) => (
+            <button
+              key={opt.label}
+              onClick={() => chooseCity(opt.name)}
+              className={`h-8 px-3.5 flex-shrink-0 whitespace-nowrap rounded-full border text-[13px] font-medium transition-all active:scale-95 inline-flex items-center gap-1.5 ${
+                cityFilter === opt.name
+                  ? 'bg-ink text-parchment border-ink'
+                  : 'bg-white text-stone-700 border-stone-200 hover:border-ink'
+              }`}
+            >
+              {opt.label}
+              {opt.count > 0 && (
+                <span className={cityFilter === opt.name ? 'text-parchment/60' : 'text-stone-400'}>{opt.count}</span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {citySearchOpen && (
+          <div className="rounded-2xl border border-stone-200 overflow-hidden animate-fade-in">
+            <div className="relative border-b border-stone-100">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" size={15} />
+              <input
+                type="text"
+                value={cityQuery}
+                onChange={(e) => setCityQuery(e.target.value)}
+                placeholder={t('nav.cityPlaceholder')}
+                autoFocus
+                className="w-full h-11 pl-10 pr-3 bg-white text-ink placeholder:text-stone-400 text-[15px] focus:outline-none"
+              />
+            </div>
+            <div className="max-h-48 overflow-y-auto">
+              {cityMatches.length === 0 ? (
+                <p className="px-4 py-3 text-sm text-stone-500">{cityQuery.trim() ? t('nav.cityNone') : t('nav.cityHint')}</p>
+              ) : cityMatches.map(([name, count]) => (
+                <button
+                  key={name}
+                  onClick={() => chooseCity(name)}
+                  className="w-full flex items-center justify-between px-4 h-11 text-left text-[15px] text-ink border-b border-stone-100 last:border-b-0 active:bg-canvas"
+                >
+                  <span>{name}</span>
+                  <span className="text-xs text-stone-400">
+                    {count > 0 ? t('nav.cityCount').replace('{n}', String(count)) : t('nav.cityEmpty')}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+
+      {/* Distance */}
+      <div className="px-5 py-2.5 space-y-2">
+        <p className="eyebrow text-stone-500">{t('nav.nearMe')}</p>
+        <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 scrollbar-hide">
+          {[
+            { label: t('nav.allDistance'), value: null },
+            { label: '500m', value: 0.5 },
+            { label: '1 km', value: 1 },
+            { label: '2 km', value: 2 },
+            { label: '5 km', value: 5 },
+            { label: '10 km', value: 10 },
+          ].map((opt) => (
+            <button
+              key={opt.label}
+              onClick={() => setDistanceFilter(opt.value)}
+              className={`h-8 px-3.5 flex-shrink-0 whitespace-nowrap rounded-full border text-[13px] font-medium transition-all active:scale-95 ${
+                distanceFilter === opt.value
+                  ? 'bg-ink text-parchment border-ink'
+                  : 'bg-white text-stone-700 border-stone-200 hover:border-ink'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Search button */}
+      <div className="flex gap-2 px-5 pb-5 pt-3">
+        {activeFilterCount > 0 && (
+          <button
+            onClick={clearFilters}
+            className="h-12 px-5 rounded-full bg-canvas text-ink text-[15px] font-medium hover:bg-stone-200 transition-colors active:scale-[0.98]"
+          >
+            {t('nav.reset')}
+          </button>
+        )}
+        <button
+          onClick={handleSearch}
+          className="flex-1 h-12 rounded-full btn-lime text-[15px]"
+        >
+          {t('nav.search')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const BottomNavigation = ({ className = "", visible }: BottomNavigationProps) => {
+  const location = useLocation();
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const { searchOpen, setSearchOpen } = useSearch();
+  const { t } = useLanguage();
+  const { data: events } = useEvents();
   const [canScroll, setCanScroll] = useState(false);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const thumbRef = useRef<HTMLDivElement | null>(null);
@@ -124,232 +358,11 @@ const BottomNavigation = ({ className = "", visible }: BottomNavigationProps) =>
 
   const navItems = EVENT_CATEGORIES.map((c) => ({ icon: c.icon, label: t(c.tKey).replace(/-/g, '\u2011'), path: c.path }));
 
-  const handleSearch = () => {
-    setSearchOpen(false);
-  };
-
   return (
     <>
       <Dialog open={visible && searchOpen} onOpenChange={setSearchOpen}>
         <DialogContent className="max-w-[90vw] sm:max-w-md mx-auto top-[12%] translate-y-0 sm:top-[50%] sm:translate-y-[-50%] w-[90vw] sm:w-full p-0 rounded-3xl border-0 bg-transparent shadow-none [&>button]:hidden">
-          <div className="bg-white rounded-3xl border border-stone-200 overflow-hidden">
-            {/* Header */}
-            <div className="px-5 pt-5 pb-3 flex items-center justify-between">
-              <h2 className="text-[28px] leading-none font-medium tracking-tighter text-ink">
-                {t('nav.search')}
-              </h2>
-              <button
-                onClick={() => setSearchOpen(false)}
-                aria-label={t('nav.clearBtn')}
-                className="h-11 w-11 rounded-full bg-canvas flex items-center justify-center hover:bg-stone-200 transition-all active:scale-95"
-              >
-                <X size={20} strokeWidth={2} className="text-ink" />
-              </button>
-            </div>
-
-            {/* Search input */}
-            <div className="px-5 pb-4">
-              <div className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-500" size={16} />
-                <input
-                  type="text"
-                  placeholder={t('nav.searchPlaceholder')}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(); }}
-                  onFocus={(e) => e.currentTarget.select()}
-                  enterKeyHint="search"
-                  className="w-full h-12 pl-10 pr-12 rounded-full bg-canvas border border-transparent text-ink placeholder:text-stone-400 focus:outline-none focus:bg-white focus:border-stone-300 text-[15px]"
-                  autoFocus
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    aria-label={t('nav.clearBtn')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 flex size-8 items-center justify-center rounded-full bg-stone-200 text-ink active:scale-95 transition-transform"
-                  >
-                    <X size={14} strokeWidth={2} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Divider */}
-            <div className="h-px bg-stone-200 mx-5" />
-
-            {/* Categories */}
-            <div className="px-5 py-2.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <p className="eyebrow text-stone-500">{t('nav.categories')}</p>
-                {selectedCategories.length > 0 && (
-                  <button onClick={() => setSelectedCategories([])} className="text-xs text-ink font-medium link-underline">
-                    {t('nav.clearBtn')}
-                  </button>
-                )}
-              </div>
-              <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 scrollbar-hide">
-                <button
-                  onClick={() => setSelectedCategories([])}
-                  className={`h-8 px-3.5 flex-shrink-0 whitespace-nowrap rounded-full border text-[13px] font-medium transition-all active:scale-95 ${
-                    selectedCategories.length === 0
-                      ? 'bg-ink text-parchment border-ink'
-                      : 'bg-white text-stone-700 border-stone-200 hover:border-ink'
-                  }`}
-                >
-                  {t('nav.allDistance')}
-                </button>
-                {EVENT_CATEGORIES.map((category) => (
-                  <button
-                    key={category.value}
-                    onClick={() => toggleCategory(category.value)}
-                    className={`h-8 px-3.5 flex-shrink-0 whitespace-nowrap rounded-full border text-[13px] font-medium transition-all active:scale-95 ${
-                      selectedCategories.includes(category.value)
-                        ? 'bg-ink text-parchment border-ink'
-                        : 'bg-white text-stone-700 border-stone-200 hover:border-ink'
-                    }`}
-                  >
-                    {t(category.tKey)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-
-            {/* Quand : aujourd'hui, demain, ce week-end… (avec le nombre d'événements) */}
-            <div className="px-5 py-2.5 space-y-2">
-              <p className="eyebrow text-stone-500">{t('nav.when')}</p>
-              <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 scrollbar-hide">
-                {DATE_FILTERS.map((opt) => {
-                  const count = opt.id === 'all' ? 0 : (events ?? []).filter((e) => matchesDateFilter(e, opt.id)).length;
-                  const active = dateFilter === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      onClick={() => setDateFilter(active && opt.id !== 'all' ? 'all' : opt.id)}
-                      className={`h-8 px-3.5 flex-shrink-0 whitespace-nowrap rounded-full border text-[13px] font-medium transition-all active:scale-95 inline-flex items-center gap-1.5 ${
-                        active ? 'bg-ink text-parchment border-ink' : 'bg-white text-stone-700 border-stone-200 hover:border-ink'
-                      }`}
-                    >
-                      {t(opt.tKey)}
-                      {count > 0 && <span className={active ? 'text-parchment/60' : 'text-stone-400'}>{count}</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Ville */}
-            <div className="px-5 py-2.5 space-y-2">
-              <p className="eyebrow text-stone-500">{t('nav.city')}</p>
-              <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 scrollbar-hide">
-                <button
-                  onClick={() => setCitySearchOpen((o) => !o)}
-                  className={`h-8 px-3.5 flex-shrink-0 whitespace-nowrap rounded-full border border-dashed text-[13px] font-medium transition-all active:scale-95 inline-flex items-center gap-1.5 ${
-                    citySearchOpen ? 'border-ink text-ink' : 'border-stone-300 text-stone-600'
-                  }`}
-                >
-                  <Search size={13} strokeWidth={2} />
-                  {t('nav.otherCity')}
-                </button>
-                {[{ name: null as string | null, label: t('nav.allDistance'), count: 0 },
-                  ...topCities.map(([name, count]) => ({ name: name as string | null, label: name, count }))].map((opt) => (
-                  <button
-                    key={opt.label}
-                    onClick={() => chooseCity(opt.name)}
-                    className={`h-8 px-3.5 flex-shrink-0 whitespace-nowrap rounded-full border text-[13px] font-medium transition-all active:scale-95 inline-flex items-center gap-1.5 ${
-                      cityFilter === opt.name
-                        ? 'bg-ink text-parchment border-ink'
-                        : 'bg-white text-stone-700 border-stone-200 hover:border-ink'
-                    }`}
-                  >
-                    {opt.label}
-                    {opt.count > 0 && (
-                      <span className={cityFilter === opt.name ? 'text-parchment/60' : 'text-stone-400'}>{opt.count}</span>
-                    )}
-                  </button>
-                ))}
-              </div>
-
-              {citySearchOpen && (
-                <div className="rounded-2xl border border-stone-200 overflow-hidden animate-fade-in">
-                  <div className="relative border-b border-stone-100">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" size={15} />
-                    <input
-                      type="text"
-                      value={cityQuery}
-                      onChange={(e) => setCityQuery(e.target.value)}
-                      placeholder={t('nav.cityPlaceholder')}
-                      autoFocus
-                      className="w-full h-11 pl-10 pr-3 bg-white text-ink placeholder:text-stone-400 text-[15px] focus:outline-none"
-                    />
-                  </div>
-                  <div className="max-h-48 overflow-y-auto">
-                    {cityMatches.length === 0 ? (
-                      <p className="px-4 py-3 text-sm text-stone-500">{cityQuery.trim() ? t('nav.cityNone') : t('nav.cityHint')}</p>
-                    ) : cityMatches.map(([name, count]) => (
-                      <button
-                        key={name}
-                        onClick={() => chooseCity(name)}
-                        className="w-full flex items-center justify-between px-4 h-11 text-left text-[15px] text-ink border-b border-stone-100 last:border-b-0 active:bg-canvas"
-                      >
-                        <span>{name}</span>
-                        <span className="text-xs text-stone-400">
-                          {count > 0 ? t('nav.cityCount').replace('{n}', String(count)) : t('nav.cityEmpty')}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-
-            {/* Distance */}
-            <div className="px-5 py-2.5 space-y-2">
-              <p className="eyebrow text-stone-500">{t('nav.nearMe')}</p>
-              <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 scrollbar-hide">
-                {[
-                  { label: t('nav.allDistance'), value: null },
-                  { label: '500m', value: 0.5 },
-                  { label: '1 km', value: 1 },
-                  { label: '2 km', value: 2 },
-                  { label: '5 km', value: 5 },
-                  { label: '10 km', value: 10 },
-                ].map((opt) => (
-                  <button
-                    key={opt.label}
-                    onClick={() => setDistanceFilter(opt.value)}
-                    className={`h-8 px-3.5 flex-shrink-0 whitespace-nowrap rounded-full border text-[13px] font-medium transition-all active:scale-95 ${
-                      distanceFilter === opt.value
-                        ? 'bg-ink text-parchment border-ink'
-                        : 'bg-white text-stone-700 border-stone-200 hover:border-ink'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Search button */}
-            <div className="flex gap-2 px-5 pb-5 pt-3">
-              {activeFilterCount > 0 && (
-                <button
-                  onClick={clearFilters}
-                  className="h-12 px-5 rounded-full bg-canvas text-ink text-[15px] font-medium hover:bg-stone-200 transition-colors active:scale-[0.98]"
-                >
-                  {t('nav.reset')}
-                </button>
-              )}
-              <button
-                onClick={handleSearch}
-                className="flex-1 h-12 rounded-full btn-lime text-[15px]"
-              >
-                {t('nav.search')}
-              </button>
-            </div>
-          </div>
+          <SearchFilters events={events} />
         </DialogContent>
       </Dialog>
 

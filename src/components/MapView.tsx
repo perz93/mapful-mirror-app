@@ -477,35 +477,37 @@ const MapView = ({ active }: { active: boolean }) => {
         icon: createCustomIcon(event.image_url || '', event.category, event.title, event.time),
       });
 
-      const dateFormatted = formatEventDate(event.date);
-      if (isMultiDay(event)) dateFormatted.day = `${dateFormatted.day}–${format(parseISO(lastDay(event)), 'd')}`;
-      const timeFormatted = event.end_time
-        ? `${formatEventTime(event.time)} – ${formatEventTime(event.end_time)}`
-        : formatEventTime(event.time);
-      const defaultImage = 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=320&q=70&fm=webp';
+      const popupContent = () => {
+        const dateFormatted = formatEventDate(event.date);
+        if (isMultiDay(event)) dateFormatted.day = `${dateFormatted.day}–${format(parseISO(lastDay(event)), 'd')}`;
+        const timeFormatted = event.end_time
+          ? `${formatEventTime(event.time)} – ${formatEventTime(event.end_time)}`
+          : formatEventTime(event.time);
+        const defaultImage = 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=320&q=70&fm=webp';
 
-      const popupContent = `
-        <div class="event-popup-card">
-          <div class="popup-card-image" style="background-image: url('${safeUrl(event.image_url ? sizedImage(event.image_url, 640) : null, defaultImage)}'); background-position: ${focusPosition(event.image_focus)}">
-            <div class="popup-card-gradient">
-              <div class="popup-card-row">
-                <div class="popup-date-box">
-                  <div class="popup-date-month">${dateFormatted.month}</div>
-                  <div class="popup-date-day">${dateFormatted.day}</div>
+        return `
+          <div class="event-popup-card">
+            <div class="popup-card-image" style="background-image: url('${safeUrl(event.image_url ? sizedImage(event.image_url, 640) : null, defaultImage)}'); background-position: ${focusPosition(event.image_focus)}">
+              <div class="popup-card-gradient">
+                <div class="popup-card-row">
+                  <div class="popup-date-box">
+                    <div class="popup-date-month">${dateFormatted.month}</div>
+                    <div class="popup-date-day">${dateFormatted.day}</div>
+                  </div>
+                  <div class="popup-card-info">
+                    <h3 class="popup-card-title">${escapeHtml(softCase(event.title))}</h3>
+                    <div class="popup-card-meta">${escapeHtml(softCase(event.venue))} · ${escapeHtml(timeFormatted)}</div>
+                  </div>
                 </div>
-                <div class="popup-card-info">
-                  <h3 class="popup-card-title">${escapeHtml(softCase(event.title))}</h3>
-                  <div class="popup-card-meta">${escapeHtml(softCase(event.venue))} · ${escapeHtml(timeFormatted)}</div>
+                <div class="popup-actions">
+                  <button class="popup-route-btn">Itinéraire</button>
+                  <button class="popup-details-btn">Voir détails →</button>
                 </div>
-              </div>
-              <div class="popup-actions">
-                <button class="popup-route-btn">Itinéraire</button>
-                <button class="popup-details-btn">Voir détails →</button>
               </div>
             </div>
           </div>
-        </div>
-      `;
+        `;
+      };
 
       const popup = L.popup({
         className: 'custom-popup-card',
@@ -695,6 +697,7 @@ const MapView = ({ active }: { active: boolean }) => {
   // ========================================
   // Search & distance filter
   // ========================================
+  const distanceOrigin = distanceFilter ? geo.position : null;
   useEffect(() => {
     if (!mapInstanceRef.current || !markerClusterGroupRef.current) return;
 
@@ -719,9 +722,9 @@ const MapView = ({ active }: { active: boolean }) => {
         selectedCategories.includes(normalizeEventCategory(eventData.category));
 
       let matchesDistance = true;
-      if (distanceFilter && geo.position) {
+      if (distanceFilter && distanceOrigin) {
         const dist = getDistanceKm(
-          geo.position.lat, geo.position.lng,
+          distanceOrigin.lat, distanceOrigin.lng,
           eventData.latitude, eventData.longitude
         );
         matchesDistance = dist <= distanceFilter;
@@ -743,7 +746,7 @@ const MapView = ({ active }: { active: boolean }) => {
       return matchesSearch && matchesCategory && matchesCity && matchesDistance && matchesDate && matchesPrice;
     });
     clusterGroup.addLayers(visible);
-  }, [events, isLoading, mapInstance, searchQuery, selectedCategories, cityFilter, distanceFilter, dateFilter, priceFilter, geo.position]);
+  }, [events, isLoading, mapInstance, searchQuery, selectedCategories, cityFilter, distanceFilter, dateFilter, priceFilter, distanceOrigin]);
 
   return (
     <>

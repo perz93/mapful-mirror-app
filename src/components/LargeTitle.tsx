@@ -40,7 +40,7 @@ const LargeTitle = ({ children, className = '', compactTitle, backTo, right }: L
     // Barre ≈ 60 px sous la zone de sécurité : le titre « passe dessous »
     const io = new IntersectionObserver(
       ([entry]) => setCollapsed(!entry.isIntersecting && entry.boundingClientRect.top < 120),
-      { rootMargin: '-72px 0px 0px 0px', threshold: 0 },
+      { root: el.closest('.nav-scroll'), rootMargin: '-72px 0px 0px 0px', threshold: 0 },
     );
     io.observe(el);
     return () => io.disconnect();
