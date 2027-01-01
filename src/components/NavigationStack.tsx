@@ -7,54 +7,63 @@ import { PageActiveContext } from '@/hooks/usePageMeta';
 import { readStore, writeStore } from '@/lib/navigation';
 import Index from '@/pages/Index';
 import HomeFab from './HomeFab';
-import { CategoryPageSkeleton, EventDetailsSkeleton } from './PageSkeleton';
+import { RouteSkeleton } from './PageSkeleton';
 
 const lists = new Set(['/evenements', ...EVENT_CATEGORIES.map(category => category.path)]);
 const covers = (from: string, to: string) =>
   (lists.has(from) && to.startsWith('/event/')) || (from === '/marketplace' && to.startsWith('/listing/'));
 
-const canLeave = (path: string) =>
-  lists.has(path) || path === '/marketplace' || path.startsWith('/event/') || path.startsWith('/listing/');
-
 interface Stack {
   top: DisplayedRoute;
   below?: DisplayedRoute;
-  motion?: 'enter' | 'leave' | 'appear';
-  exitFraction?: number;
+  motion?: 'enter' | 'leave';
+  start?: number;
 }
 
-interface BackRequest {
+interface NavigationRequest {
   button?: boolean;
   native?: boolean;
-  exitFraction?: number;
+  interrupted?: { motion: Stack['motion']; x: number };
 }
 
-function move(previous: Stack, next: DisplayedRoute, request: BackRequest): Stack {
+function move(previous: Stack, next: DisplayedRoute, request: NavigationRequest): Stack {
   const from = previous.top;
   const path = next.location.pathname;
   const oldPath = from.location.pathname;
-  if (path === oldPath) return { top: next, below: previous.motion === 'leave' ? undefined : previous.below };
+  if (path === oldPath) {
+    const below = previous.below;
+    return { top: next, below: below && covers(below.location.pathname, path) ? below : undefined };
+  }
 
   const back = next.navigationType === 'POP' && next.index < from.index;
   const button = request.button && (back || next.navigationType === 'REPLACE');
   const animate = !request.native && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // A tapped button belongs to a mounted page. An early system Back can still
-  // be leaving a lazy route whose redirects must never run offscreen.
-  if (animate && (button || (back && canLeave(oldPath)))) {
-    return { top: next, below: from, motion: 'leave', exitFraction: request.exitFraction };
+  const interrupted = request.interrupted;
+
+  // The map is always the bottom layer, even after a link to directions pushes it.
+  if (oldPath !== '/' && (back || button || path === '/')) {
+    // The legal aliases use an unguarded <Navigate> when their module loads.
+    if (!animate || (back && !button && oldPath.startsWith('/legal'))) return { top: next };
+    return {
+      top: next, below: from, motion: 'leave',
+      start: interrupted?.motion === 'enter' ? interrupted.x : 0,
+    };
   }
-  const slide = oldPath === '/' || covers(oldPath, path);
+
+  // A filter, tab or redirect replaces its entry without stacking a new screen.
+  const enter = animate && next.navigationType !== 'REPLACE';
   return {
     top: next,
-    below: covers(oldPath, path) ? from : undefined,
-    motion: animate && next.navigationType !== 'REPLACE' && path !== '/' ? (slide ? 'enter' : 'appear') : undefined,
+    below: oldPath !== '/' && (enter || covers(oldPath, path)) ? from : undefined,
+    motion: enter ? 'enter' : undefined,
+    start: interrupted?.motion === 'leave' ? 1 - interrupted.x : 0,
   };
 }
 
 const Page = memo(function Page({ route, routes }: { route: DisplayedRoute; routes: RouteObject[] }) {
   const content = useRoutes(routes, route.location);
   return (
-    <Suspense fallback={route.location.pathname.startsWith('/event/') ? <EventDetailsSkeleton /> : <CategoryPageSkeleton />}>
+    <Suspense fallback={<RouteSkeleton path={route.location.pathname} />}>
       {content}
     </Suspense>
   );
@@ -62,14 +71,13 @@ const Page = memo(function Page({ route, routes }: { route: DisplayedRoute; rout
 
 const offsets = new Map(Object.entries(readStore()));
 
-function Screen({ route, routes, motion, active, finish, revealing, exitFraction }: {
+function Screen({ route, routes, motion, active, finish, depth }: {
   route: DisplayedRoute;
   routes: RouteObject[];
   motion?: Stack['motion'];
   active: boolean;
   finish: () => void;
-  revealing: boolean;
-  exitFraction?: number;
+  depth?: 'cover' | 'reveal';
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -127,8 +135,7 @@ function Screen({ route, routes, motion, active, finish, revealing, exitFraction
 
   return (
     <div ref={frame} className="nav-screen" data-motion={motion} data-active={active}
-      data-revealing={revealing || undefined}
-      style={exitFraction ? { '--exit-start': exitFraction } as CSSProperties : undefined}
+      data-depth={depth}
       aria-hidden={!active}
       onAnimationEnd={event => {
         if (motion && event.target === event.currentTarget) finish();
@@ -155,7 +162,7 @@ function Screen({ route, routes, motion, active, finish, revealing, exitFraction
 export default function NavigationStack({ routes }: { routes: RouteObject[] }) {
   const location = useLocation();
   const navigationType = useNavigationType();
-  const request = useRef<BackRequest>({});
+  const request = useRef<NavigationRequest>({});
   const requestBack = useCallback(() => { request.current.button = true; }, []);
   const [stack, setStack] = useState<Stack>(() => ({
     top: { location, navigationType, index: window.history.state?.idx ?? 0 },
@@ -166,10 +173,13 @@ export default function NavigationStack({ routes }: { routes: RouteObject[] }) {
     const onPop = (event: PopStateEvent) => {
       request.current.native = !!event.hasUAVisualTransition;
       if (request.current.native) return;
-      const entering = document.querySelector<HTMLElement>('.nav-screen[data-motion="enter"]');
-      if (entering) {
-        const { left, width } = entering.getBoundingClientRect();
-        request.current.exitFraction = Math.min(1, Math.max(0, left / width));
+      const moving = document.querySelector<HTMLElement>('.nav-screen[data-motion]');
+      if (moving) {
+        const { left, width } = moving.getBoundingClientRect();
+        if (width) request.current.interrupted = {
+          motion: moving.dataset.motion === 'enter' ? 'enter' : 'leave',
+          x: Math.min(1, Math.max(0, left / width)),
+        };
       }
     };
     window.addEventListener('popstate', onPop, true);
@@ -186,10 +196,12 @@ export default function NavigationStack({ routes }: { routes: RouteObject[] }) {
     setStack(move(stack, next, request.current));
   }
 
-  const { top, below, motion, exitFraction } = stack;
+  const { top, below, motion, start } = stack;
   const finish = useCallback(() => setStack(current => {
     if (stack !== current) return current;
-    return { top, below: motion === 'leave' ? undefined : below };
+    // Only list/detail pairs stay mounted after the animation.
+    const retain = motion === 'enter' && below && covers(below.location.pathname, top.location.pathname);
+    return { top, below: retain ? below : undefined };
   }), [stack, top, below, motion]);
   useLayoutEffect(() => {
     if (!motion) return;
@@ -207,22 +219,23 @@ export default function NavigationStack({ routes }: { routes: RouteObject[] }) {
   const home = top.location.pathname === '/';
   // Moving a live scroller to a new DOM position resets scrollTop in some browsers.
   const screens = motion === 'leave' ? [top, below] : [below, top];
-  const revealing = motion === 'leave' && !exitFraction;
+  const depth = motion === 'enter' ? 'cover' : motion === 'leave' ? 'reveal' : undefined;
   const mapVisible = home || (motion === 'enter' && !below);
   return (
     <BackRequestContext.Provider value={requestBack}>
-      <Routes location="/">
-        <Route path="/" element={<Index active={home} visible={mapVisible} revealing={home && revealing} />} />
-      </Routes>
-      {screens.map(route => {
-        if (!route || route.location.pathname === '/') return null;
-        const active = route === top;
-        const moving = active ? motion !== 'leave' : motion === 'leave';
-        return <Screen key={route.location.pathname} route={route} routes={routes} active={active}
-          motion={moving ? motion : undefined} finish={finish}
-          revealing={active && revealing} exitFraction={active ? undefined : exitFraction} />;
-      })}
-      <HomeFab {...top} />
+      <div className="contents" style={start ? { '--slide-start': start } as CSSProperties : undefined}>
+        <Routes location="/">
+          <Route path="/" element={<Index active={home} visible={mapVisible} depth={mapVisible ? depth : undefined} />} />
+        </Routes>
+        {screens.map(route => {
+          if (!route || route.location.pathname === '/') return null;
+          const active = route === top;
+          const moving = active ? motion !== 'leave' : motion === 'leave';
+          return <Screen key={route.location.pathname} route={route} routes={routes} active={active}
+            motion={moving ? motion : undefined} depth={moving ? undefined : depth} finish={finish} />;
+        })}
+        <HomeFab {...top} />
+      </div>
     </BackRequestContext.Provider>
   );
 }

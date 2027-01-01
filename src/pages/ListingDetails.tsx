@@ -9,6 +9,7 @@ import ContactFab from '@/components/ContactFab';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from '@/components/PillToast';
 import ImageLightbox from '@/components/ImageLightbox';
+import { ListingDetailsSkeleton } from '@/components/PageSkeleton';
 import ListingPlaceholder from '@/components/ListingPlaceholder';
 import ShimmerImage from '@/components/ShimmerImage';
 import { marketplaceCategoryLabel } from '@/lib/marketplaceCategories';
@@ -62,41 +63,7 @@ const ListingDetails = () => {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen relative overflow-hidden bg-canvas page-enter">
-        <div className="relative z-10 mx-auto max-w-md">
-          <div className="h-[52vh] min-h-[340px] max-h-[480px] rounded-b-[32px] skeleton" />
-          <div className="px-4 pt-5 space-y-4">
-            <div className="rounded-3xl bg-parchment p-5 space-y-3">
-              <div className="h-6 skeleton rounded-lg w-3/4">
-              </div>
-              <div className="h-8 skeleton rounded-lg w-1/2">
-              </div>
-            </div>
-            <div className="rounded-3xl bg-parchment p-4 flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full skeleton flex-shrink-0">
-              </div>
-              <div className="flex-1 space-y-2">
-                <div className="h-3 skeleton rounded w-16">
-                </div>
-                <div className="h-4 skeleton rounded w-2/3">
-                </div>
-              </div>
-            </div>
-            <div className="rounded-3xl bg-parchment p-5 space-y-3">
-              <div className="h-5 skeleton rounded w-1/3">
-              </div>
-              <div className="h-4 skeleton rounded w-full">
-              </div>
-              <div className="h-4 skeleton rounded w-4/5">
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return <ListingDetailsSkeleton />;
 
   if (error || !listing) {
     return (

@@ -1,8 +1,9 @@
+import { usePageNavigate } from '@/hooks/usePageNavigate';
 import LargeTitle from '@/components/LargeTitle';
 import BackLink from '@/components/BackLink';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowLeft, X, Image as ImageIcon, Type, AlignLeft, Ticket, MapPin, Phone, Mail, MessageCircle, Instagram, Facebook, ContactRound } from 'lucide-react';
 import TikTokIcon from '@/components/icons/TikTokIcon';
 import { retryWithoutNewColumns } from '@/lib/retryWithoutNewColumns';
@@ -46,9 +47,9 @@ const SOCIAL_FIELDS = [
 const NEW_CONTACT_COLUMNS = SOCIAL_FIELDS.map((f) => f.key as string);
 
 const CreateListing = () => {
-  const navigate = useNavigate();
+  const navigate = usePageNavigate();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const { t } = useLanguage();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -70,11 +71,11 @@ const CreateListing = () => {
     location: '',
   });
 
-  // Redirect if not authenticated
-  if (!user) {
-    navigate('/auth');
-    return null;
-  }
+  useEffect(() => {
+    if (!loading && !user) navigate('/auth');
+  }, [loading, user, navigate]);
+
+  if (!user) return null;
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

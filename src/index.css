@@ -844,8 +844,8 @@ All colors MUST be HSL.
   }
 
   :root {
-    --back-duration: 360ms;
-    --back-easing: cubic-bezier(.29, .12, .23, 1);
+    --slide-duration: 360ms;
+    --slide-easing: cubic-bezier(.29, .12, .23, 1);
   }
 
   /* Each installed screen scrolls inside a viewport-sized, non-scrolling frame.
@@ -882,48 +882,52 @@ All colors MUST be HSL.
     box-shadow: -8px 0 24px rgb(20 20 15 / 0.1);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .nav-screen[data-motion="enter"] {
-      animation: screen-enter 310ms cubic-bezier(.24, .72, .27, 1) both;
+    /* Both surfaces and the shade use the same clock, including on reversal. */
+    .nav-screen[data-motion],
+    [data-depth],
+    [data-depth]::after {
+      animation-duration: calc(var(--slide-duration) * (1 - var(--slide-start, 0)));
+      animation-timing-function: var(--slide-easing);
+      animation-fill-mode: both;
     }
-    .nav-screen[data-motion="leave"] {
-      animation: screen-leave var(--back-duration) var(--back-easing) both;
-      animation-duration: calc(var(--back-duration) * (1 - var(--exit-start, 0)));
-    }
-    [data-revealing="true"] {
-      animation: back-reveal var(--back-duration) var(--back-easing) both;
-    }
-    [data-revealing="true"]::after {
+    .nav-screen[data-motion="enter"] { animation-name: screen-enter; }
+    .nav-screen[data-motion="leave"] { animation-name: screen-leave; }
+    [data-depth="cover"] { animation-name: page-cover; }
+    [data-depth="reveal"] { animation-name: page-reveal; }
+    [data-depth]::after {
       content: '';
       position: absolute;
       inset: 0;
       z-index: 100;
       background: #14140f;
       pointer-events: none;
-      animation: back-shade var(--back-duration) var(--back-easing) both;
     }
-    .nav-screen[data-motion="appear"] {
-      animation: screen-appear 200ms ease-out both;
-    }
+    [data-depth="cover"]::after { animation-name: shade-in; }
+    [data-depth="reveal"]::after { animation-name: shade-out; }
   }
   @keyframes screen-enter {
-    from { transform: translate3d(100%, 0, 0); }
+    from { transform: translate3d(calc(100% * (1 - var(--slide-start, 0))), 0, 0); }
     to { transform: translate3d(0, 0, 0); }
   }
   @keyframes screen-leave {
-    from { transform: translate3d(calc(100% * var(--exit-start, 0)), 0, 0); }
+    from { transform: translate3d(calc(100% * var(--slide-start, 0)), 0, 0); }
     to { transform: translate3d(100%, 0, 0); }
   }
-  @keyframes back-reveal {
-    from { transform: translate3d(-28%, 0, 0); }
+  @keyframes page-cover {
+    from { transform: translate3d(calc(-28% * var(--slide-start, 0)), 0, 0); }
+    to { transform: translate3d(-28%, 0, 0); }
+  }
+  @keyframes page-reveal {
+    from { transform: translate3d(calc(-28% * (1 - var(--slide-start, 0))), 0, 0); }
     to { transform: translate3d(0, 0, 0); }
   }
-  @keyframes back-shade {
-    from { opacity: .13; }
-    to { opacity: 0; }
+  @keyframes shade-in {
+    from { opacity: calc(.13 * var(--slide-start, 0)); }
+    to { opacity: .13; }
   }
-  @keyframes screen-appear {
-    from { transform: translate3d(20px, 0, 0); opacity: .8; }
-    to { transform: translate3d(0, 0, 0); opacity: 1; }
+  @keyframes shade-out {
+    from { opacity: calc(.13 * (1 - var(--slide-start, 0))); }
+    to { opacity: 0; }
   }
 
   /* Opacity alone keeps fixed controls anchored on older browsers. */
@@ -944,26 +948,18 @@ All colors MUST be HSL.
   }
   html[data-nav]::view-transition-old(root),
   html[data-nav]::view-transition-new(root) {
-    animation-duration: 260ms;
-    animation-timing-function: cubic-bezier(0.22, 0.68, 0.24, 1);
+    animation-duration: var(--slide-duration);
+    animation-timing-function: var(--slide-easing);
     animation-fill-mode: both;
     mix-blend-mode: normal;
   }
-  html[data-nav='forward']::view-transition-old(root) { animation-name: vt-push-out; }
-  html[data-nav='forward']::view-transition-new(root) { animation-name: vt-push-in; }
-  html[data-nav='back']::view-transition-old(root),
-  html[data-nav='back']::view-transition-new(root) {
-    animation-duration: var(--back-duration);
-    animation-timing-function: var(--back-easing);
-  }
+  html[data-nav='forward']::view-transition-old(root) { animation-name: page-cover; }
+  html[data-nav='forward']::view-transition-new(root) { animation-name: screen-enter; }
   html[data-nav='back']::view-transition-old(root) {
-    animation-name: vt-pop-out;
+    animation-name: screen-leave;
     z-index: 2;
   }
-  html[data-nav='back']::view-transition-new(root) { animation-name: back-reveal; }
-  @keyframes vt-push-in { from { transform: translateX(100%); } to { transform: none; } }
-  @keyframes vt-push-out { from { transform: none; } to { transform: translateX(-12%); } }
-  @keyframes vt-pop-out { from { transform: none; } to { transform: translateX(100%); } }
+  html[data-nav='back']::view-transition-new(root) { animation-name: page-reveal; }
 
   /* …ni les boutons de la carte qui « poppent » à l'ouverture */
   .nav-pop .map-controls-slot,

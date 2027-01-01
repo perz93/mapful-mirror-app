@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useContext, useState, useEffect } from 'react';
+import { PageActiveContext } from '@/hooks/usePageMeta';
 import { Phone, Instagram, Facebook, MessageCircle, X, MessageSquare, Mail } from 'lucide-react';
 import { emailProviderLabel, mailtoHref } from '@/lib/emailProvider';
 import { cn } from '@/lib/utils';
@@ -45,15 +46,17 @@ const ContactFab = ({
   label = 'Contacter',
   closeLabel = 'Fermer',
 }: ContactFabProps) => {
+  const active = useContext(PageActiveContext);
   const [isOpen, setIsOpen] = useState(false);
   const [shouldRender, setShouldRender] = useState(false);
   const [animateIn, setAnimateIn] = useState(false);
 
   // Contacts ouverts : le bouton « carte » flottant se cache (il se mélangeait aux contacts)
   useEffect(() => {
+    if (!active) return;
     document.documentElement.classList.toggle('contact-menu-open', isOpen);
     return () => document.documentElement.classList.remove('contact-menu-open');
-  }, [isOpen]);
+  }, [isOpen, active]);
 
   useEffect(() => {
     if (isOpen) {

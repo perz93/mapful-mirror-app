@@ -31,7 +31,7 @@ import Brunch from "./pages/Brunch";
 import Religious from "./pages/Religious";
 import Other from "./pages/Other";
 import NavigationStack from "@/components/NavigationStack";
-import { CategoryPageSkeleton, EventDetailsSkeleton } from "@/components/PageSkeleton";
+import { RouteSkeleton } from "@/components/PageSkeleton";
 import { usePageTransition } from "@/hooks/usePageTransition";
 
 type PageModule = { default: ComponentType };
@@ -145,7 +145,7 @@ const WebPages = () => {
     <>
       <ScrollManager location={shown.location} navigationType={shown.navigationType} />
       {path === "/" && <Index active />}
-      <Suspense fallback={path.startsWith("/event/") ? <EventDetailsSkeleton /> : <CategoryPageSkeleton />}>
+      <Suspense fallback={<RouteSkeleton path={path} />}>
         {content}
       </Suspense>
       <HomeFab {...shown} />

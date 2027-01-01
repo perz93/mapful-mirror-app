@@ -1,3 +1,4 @@
+import { usePageNavigate } from '@/hooks/usePageNavigate';
 import LargeTitle from '@/components/LargeTitle';
 import BackLink from '@/components/BackLink';
 import { useState, useEffect, useRef } from 'react';
@@ -8,7 +9,7 @@ import EventScheduleFields from '@/components/EventScheduleFields';
 import { addBaseMap } from '@/lib/mapTiles';
 import { searchPlaces, reversePlace, type PlaceResult } from '@/lib/geocode';
 import { cityOf, knownCityAt } from '@/lib/cities';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,7 +41,7 @@ const cardClass = "rounded-3xl bg-parchment p-5 space-y-3";
 const CreateEvent = () => {
   const { user, loading } = useAuth();
   const { t } = useLanguage();
-  const navigate = useNavigate();
+  const navigate = usePageNavigate();
   const queryClient = useQueryClient();
   // Plusieurs types de places (null = un seul prix)
   const [tiers, setTiers] = useState<TicketDraft[] | null>(null);

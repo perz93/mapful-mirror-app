@@ -1,9 +1,10 @@
+import { usePageNavigate } from '@/hooks/usePageNavigate';
 import LargeTitle from '@/components/LargeTitle';
 import BackLink from '@/components/BackLink';
 import { useState, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FormPageSkeleton } from '@/components/PageSkeleton';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, X, Image as ImageIcon, Type, AlignLeft, Ticket, MapPin, Phone, Mail, MessageCircle, Instagram, Facebook, ContactRound } from 'lucide-react';
 import TikTokIcon from '@/components/icons/TikTokIcon';
 import { retryWithoutNewColumns } from '@/lib/retryWithoutNewColumns';
@@ -50,7 +51,7 @@ const NEW_CONTACT_COLUMNS = SOCIAL_FIELDS.map((f) => f.key as string);
 
 const EditListing = () => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
+  const navigate = usePageNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(true);

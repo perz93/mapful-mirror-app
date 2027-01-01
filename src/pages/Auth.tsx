@@ -1,5 +1,6 @@
+import { usePageNavigate } from '@/hooks/usePageNavigate';
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { X, Eye, EyeOff, Check, Loader2, ArrowLeft, MailCheck, AlertCircle } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/contexts/AuthContext";
@@ -95,7 +96,7 @@ const emphasize = (text: string, className: string) =>
   text.split("**").map((part, i) => (i % 2 ? <span key={i} className={className}>{part}</span> : part));
 
 const Auth = () => {
-  const navigate = useNavigate();
+  const navigate = usePageNavigate();
   const [params] = useSearchParams();
   const { signUp, signIn, user } = useAuth();
   const { t } = useLanguage();

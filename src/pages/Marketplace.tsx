@@ -1,3 +1,4 @@
+import ProgressiveList from '@/components/ProgressiveList';
 import LargeTitle from '@/components/LargeTitle';
 import BackLink from '@/components/BackLink';
 import EmptyState from '@/components/EmptyState';
@@ -142,52 +143,52 @@ const Marketplace = () => {
           </div>
         ) : listings && listings.length > 0 ? (
           <div key={selectedCategory} className="grid grid-cols-2 gap-3">
-            {listings.map((listing, index) => {
-              const config = getMarketplaceCategory(listing.category);
-              const Icon = config.icon;
-              return (
-                <Link
-                  key={listing.id}
-                  to={`/listing/${listing.id}`}
-                  style={{ animationDelay: `${Math.min(index * 60, 360)}ms`, animationFillMode: 'backwards' }}
-                  className="group block h-full no-press"
-                >
-                  {/* Carte compacte sur deux colonnes : photo carrée, prix, puis titre et lieu */}
-                  <article className="card-shadow flex h-full flex-col overflow-hidden rounded-[22px] bg-parchment p-1.5">
-                    <div className="relative aspect-square overflow-hidden rounded-[17px] bg-[#e8e8e8]">
-                      {listing.image_url ? (
-                        <ShimmerImage
-                          src={listing.image_url}
-                          alt={listing.title}
-                          className="h-full w-full"
-                        />
-                      ) : (
-                        <ListingPlaceholder category={listing.category} className="h-full w-full" />
-                      )}
-                      <span className="absolute right-2 top-2 inline-flex h-6 max-w-[calc(100%-16px)] items-center rounded-full bg-lime px-2.5 text-[11px] font-semibold text-ink tabular">
-                        <span className="truncate">
-                          {listing.price !== null
-                            ? `${listing.price.toLocaleString('fr-FR')} F${listing.price_type === 'hourly' ? ' / h' : listing.price_type === 'daily' ? ' / jour' : ''}`
-                            : t('market.negotiable')}
+            <ProgressiveList items={listings} initial={8}>
+              {listing => {
+                const config = getMarketplaceCategory(listing.category);
+                return (
+                  <Link
+                    key={listing.id}
+                    to={`/listing/${listing.id}`}
+                    className="group block h-full no-press"
+                  >
+                    {/* Carte compacte sur deux colonnes : photo carrée, prix, puis titre et lieu */}
+                    <article className="card-shadow flex h-full flex-col overflow-hidden rounded-[22px] bg-parchment p-1.5">
+                      <div className="relative aspect-square overflow-hidden rounded-[17px] bg-[#e8e8e8]">
+                        {listing.image_url ? (
+                          <ShimmerImage
+                            src={listing.image_url}
+                            alt={listing.title}
+                            className="h-full w-full"
+                          />
+                        ) : (
+                          <ListingPlaceholder category={listing.category} className="h-full w-full" />
+                        )}
+                        <span className="absolute right-2 top-2 inline-flex h-6 max-w-[calc(100%-16px)] items-center rounded-full bg-lime px-2.5 text-[11px] font-semibold text-ink tabular">
+                          <span className="truncate">
+                            {listing.price !== null
+                              ? `${listing.price.toLocaleString('fr-FR')} F${listing.price_type === 'hourly' ? ' / h' : listing.price_type === 'daily' ? ' / jour' : ''}`
+                              : t('market.negotiable')}
+                          </span>
                         </span>
-                      </span>
-                    </div>
-                    <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-2.5">
-                      <span className="line-clamp-2 text-[11px] font-semibold uppercase leading-tight tracking-[0.05em] text-ink">
-                        {lang === 'en' ? config.en : config.fr}
-                      </span>
-                      <h3 className="mt-1 font-display text-[16px] leading-[1.1] tracking-tight text-ink line-clamp-2">{softCase(listing.title)}</h3>
-                      {listing.location && (
-                        <span className="mt-2 inline-flex h-6 min-w-0 max-w-full items-center gap-1 self-start rounded-full bg-ink/[0.05] px-2.5 text-[11.5px] font-medium text-stone-700">
-                          <MapPin size={11} strokeWidth={2.4} className="flex-shrink-0" />
-                          <span className="truncate">{softCase(listing.location)}</span>
+                      </div>
+                      <div className="flex flex-1 flex-col px-1.5 pb-1.5 pt-2.5">
+                        <span className="line-clamp-2 text-[11px] font-semibold uppercase leading-tight tracking-[0.05em] text-ink">
+                          {lang === 'en' ? config.en : config.fr}
                         </span>
-                      )}
-                    </div>
-                  </article>
-                </Link>
-              );
-            })}
+                        <h3 className="mt-1 font-display text-[16px] leading-[1.1] tracking-tight text-ink line-clamp-2">{softCase(listing.title)}</h3>
+                        {listing.location && (
+                          <span className="mt-2 inline-flex h-6 min-w-0 max-w-full items-center gap-1 self-start rounded-full bg-ink/[0.05] px-2.5 text-[11.5px] font-medium text-stone-700">
+                            <MapPin size={11} strokeWidth={2.4} className="flex-shrink-0" />
+                            <span className="truncate">{softCase(listing.location)}</span>
+                          </span>
+                        )}
+                      </div>
+                    </article>
+                  </Link>
+                );
+              }}
+            </ProgressiveList>
           </div>
         ) : (
           <EmptyState

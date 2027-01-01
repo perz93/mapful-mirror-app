@@ -1,8 +1,9 @@
+import { usePageNavigate } from '@/hooks/usePageNavigate';
 import LargeTitle from '@/components/LargeTitle';
 import BackLink from '@/components/BackLink';
 import { useState, useEffect } from 'react';
 import SectionTitle from '@/components/SectionTitle';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowLeft, UserRound, Mail, Lock, Bell, Smartphone, Globe, Shield, ChevronRight, ChevronDown, Check, ExternalLink } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -17,7 +18,7 @@ import { MAP_CREDITS } from '@/lib/mapTiles';
 
 const Settings = () => {
   const { user, loading } = useAuth();
-  const navigate = useNavigate();
+  const navigate = usePageNavigate();
   const { lang, setLang, t } = useLanguage();
   const [updating, setUpdating] = useState(false);
   const [openLegal, setOpenLegal] = useState<LegalDocKey | null>(null);

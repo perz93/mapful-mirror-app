@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useContext, useEffect } from 'react';
+import { PageActiveContext } from '@/hooks/usePageMeta';
 import { X } from 'lucide-react';
 
 interface ImageLightboxProps {
@@ -9,8 +10,9 @@ interface ImageLightboxProps {
 }
 
 const ImageLightbox = ({ src, alt, open, onClose }: ImageLightboxProps) => {
+  const active = useContext(PageActiveContext);
   useEffect(() => {
-    if (!open) return;
+    if (!active || !open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -21,7 +23,7 @@ const ImageLightbox = ({ src, alt, open, onClose }: ImageLightboxProps) => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, onClose]);
+  }, [active, open, onClose]);
 
   if (!open) return null;
 

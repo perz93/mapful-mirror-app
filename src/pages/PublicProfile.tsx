@@ -1,3 +1,4 @@
+import ProgressiveList from '@/components/ProgressiveList';
 import { useBackNavigation } from '@/hooks/useBackNavigation';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -248,7 +249,9 @@ const PublicProfile = () => {
               <section>
                 <h2 className="eyebrow mb-3 text-stone-500">{fr ? 'À venir' : 'Upcoming'}</h2>
                 <div className="space-y-4">
-                  {upcoming.map((e) => <EventPosterCard key={e.id} event={e} />)}
+                  <ProgressiveList items={upcoming} section="upcoming">
+                    {e => <EventPosterCard key={e.id} event={e} />}
+                  </ProgressiveList>
                 </div>
               </section>
             )}
@@ -266,16 +269,18 @@ const PublicProfile = () => {
               <section>
                 <h2 className="eyebrow mb-3 text-stone-500">{fr ? 'Annonces Marketplace' : 'Marketplace listings'}</h2>
                 <div className="space-y-2">
-                  {listings.map((l) => (
-                    <Row
-                      key={l.id}
-                      to={`/listing/${l.id}`}
-                      image={l.image_url}
-                      category={l.category}
-                      title={softCase(l.title)}
-                      sub={[l.price != null ? `${l.price.toLocaleString('fr-FR')} FCFA` : null, softCase(l.location)].filter(Boolean).join(' · ')}
-                    />
-                  ))}
+                  <ProgressiveList items={listings} section="listings" initial={10}>
+                    {(l) => (
+                      <Row
+                        key={l.id}
+                        to={`/listing/${l.id}`}
+                        image={l.image_url}
+                        category={l.category}
+                        title={softCase(l.title)}
+                        sub={[l.price != null ? `${l.price.toLocaleString('fr-FR')} FCFA` : null, softCase(l.location)].filter(Boolean).join(' · ')}
+                      />
+                    )}
+                  </ProgressiveList>
                 </div>
               </section>
             )}

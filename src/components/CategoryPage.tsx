@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo } from 'react';
+import ProgressiveList from './ProgressiveList';
 import type { Event } from '@/hooks/useEvents';
 import LargeTitle from '@/components/LargeTitle';
 import BackLink from '@/components/BackLink';
@@ -95,46 +96,14 @@ const CategoryPage = ({
 
         <div className="p-4 pt-5 space-y-4 pb-10">
           {!events || events.length === 0 ? <EmptyState icon={CalendarDays} title={t('event.noEvents')} /> : (
-            <EventList key={location.key} pageKey={location.key} events={events} />
+            <ProgressiveList key={location.key} items={events}>
+              {event => <EventItem key={event.id} event={event} />}
+            </ProgressiveList>
           )}
         </div>
         {web && <CategoryWebFooter category={category} />}
       </div>
     </div>;
-};
-
-const BATCH_SIZE = 8;
-const pageSizes = new Map<string, number>();
-
-const EventList = ({ events, pageKey }: { events: Event[]; pageKey: string }) => {
-  // Keep all public web links discoverable. On the installed map, render just ahead of scrolling.
-  const [limit, setLimit] = useState(() =>
-    isStandalone() && 'IntersectionObserver' in window ? pageSizes.get(pageKey) ?? 4 : Infinity
-  );
-  const more = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const target = more.current;
-    if (!target) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      const next = limit + BATCH_SIZE;
-      // Recreate enough cards before ScrollManager restores a deep history entry.
-      pageSizes.set(pageKey, next);
-      if (pageSizes.size > 50) pageSizes.delete(pageSizes.keys().next().value);
-      setLimit(next);
-    }, { root: target.closest('.nav-scroll'), rootMargin: '370px 0px' });
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [events.length, limit, pageKey]);
-
-  return (
-    <>
-      {events.slice(0, limit).map(event => <EventItem key={event.id} event={event} />)}
-      {limit < events.length && <div ref={more} aria-hidden="true" className="h-px" />}
-    </>
-  );
 };
 
 const EventItem = memo(function EventItem({ event }: { event: Event }) {

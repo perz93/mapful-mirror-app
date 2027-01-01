@@ -8,7 +8,7 @@ import Landing from "@/pages/Landing";
 import { isStandalone } from "@/components/InstallGuide";
 
 // Navigateur : page vitrine qui pousse à installer. App installée : la carte.
-const Index = ({ active, visible = active, revealing }: { active: boolean; visible?: boolean; revealing?: boolean }) => {
+const Index = ({ active, visible = active, depth }: { active: boolean; visible?: boolean; depth?: "cover" | "reveal" }) => {
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (root.current) root.current.inert = !active;
@@ -25,7 +25,7 @@ const Index = ({ active, visible = active, revealing }: { active: boolean; visib
     <div
       ref={root}
       aria-hidden={!active}
-      data-revealing={revealing || undefined}
+      data-depth={depth}
       className={`fixed inset-0 isolate overflow-hidden bg-background ${visible ? '' : 'invisible pointer-events-none'}`}
     >
       <div className="mx-auto flex h-full max-w-md flex-col">

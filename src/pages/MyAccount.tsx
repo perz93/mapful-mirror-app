@@ -1,3 +1,4 @@
+import ProgressiveList from '@/components/ProgressiveList';
 import { useState, useEffect } from 'react';
 import BackLink from '@/components/BackLink';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -340,9 +341,11 @@ const MyAccount = () => {
                         {t(eventFilter === 'upcoming' ? 'account.noUpcoming' : 'account.noEnded')}
                       </p>
                     )}
-                    {shownEvents.map(event => (
-                      <ManageEventCard key={event.id} event={event} onDeleted={refreshMyEvents} onUpdated={refreshMyEvents} />
-                    ))}
+                    <ProgressiveList items={shownEvents} section="events" initial={8}>
+                      {event => (
+                        <ManageEventCard key={event.id} event={event} onDeleted={refreshMyEvents} onUpdated={refreshMyEvents} />
+                      )}
+                    </ProgressiveList>
                   </div>
                 )}
               </div>
@@ -373,9 +376,11 @@ const MyAccount = () => {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {userListings.map(listing => (
-                      <ManageListingCard key={listing.id} listing={listing} onToggle={handleToggleListing} onDelete={handleDeleteListing} />
-                    ))}
+                    <ProgressiveList items={userListings} section="listings" initial={8}>
+                      {listing => (
+                        <ManageListingCard key={listing.id} listing={listing} onToggle={handleToggleListing} onDelete={handleDeleteListing} />
+                      )}
+                    </ProgressiveList>
                   </div>
                 )}
               </div>
@@ -396,9 +401,11 @@ const MyAccount = () => {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {favoriteEvents.map(event => (
-                      <FavoriteEventCard key={event.id} event={event} onRemove={handleRemoveFavorite} />
-                    ))}
+                    <ProgressiveList items={favoriteEvents} section="favorites" initial={8}>
+                      {event => (
+                        <FavoriteEventCard key={event.id} event={event} onRemove={handleRemoveFavorite} />
+                      )}
+                    </ProgressiveList>
                   </div>
                 )}
               </div>

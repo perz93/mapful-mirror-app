@@ -1,3 +1,4 @@
+import { usePageNavigate } from '@/hooks/usePageNavigate';
 import LargeTitle from '@/components/LargeTitle';
 import BackLink from '@/components/BackLink';
 import { EVENT_CATEGORIES, normalizeEventCategory } from '@/lib/eventCategories';
@@ -12,7 +13,7 @@ import TicketFields from '@/components/TicketFields';
 import ImageFocusField from '@/components/ImageFocusField';
 import { ticketPayload, ticketTypesOf, draftsFrom, type TicketDraft } from '@/lib/ticketTypes';
 import { emailProviderLabel } from '@/lib/emailProvider';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -27,7 +28,7 @@ const cardClass = "rounded-3xl bg-parchment p-5 space-y-3";
 
 const EditEvent = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const navigate = usePageNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { t } = useLanguage();

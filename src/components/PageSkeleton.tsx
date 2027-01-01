@@ -200,4 +200,62 @@ export const EditEventSkeleton = () => (
   </div>
 );
 
+export const ListingDetailsSkeleton = () => (
+  <div className="min-h-screen relative overflow-hidden bg-canvas page-enter">
+    <div className="relative z-10 mx-auto max-w-md">
+      <ShimmerBlock className="h-[52vh] min-h-[340px] max-h-[480px] rounded-b-[32px]" />
+      <div className="px-4 pt-5 space-y-4">
+        <div className="rounded-3xl bg-parchment p-5 space-y-3">
+          <ShimmerBlock className="h-6 w-3/4" />
+          <ShimmerBlock className="h-8 w-1/2" />
+        </div>
+        <div className="rounded-3xl bg-parchment p-4 flex items-start gap-3">
+          <ShimmerBlock className="size-10 rounded-full shrink-0" />
+          <div className="flex-1 space-y-2">
+            <ShimmerBlock className="h-3 rounded w-16" />
+            <ShimmerBlock className="h-4 rounded w-2/3" />
+          </div>
+        </div>
+        <div className="rounded-3xl bg-parchment p-5 space-y-3">
+          <ShimmerBlock className="h-5 rounded w-1/3" />
+          <ShimmerBlock className="h-4 rounded w-full" />
+          <ShimmerBlock className="h-4 rounded w-4/5" />
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
+export function RouteSkeleton({ path }: { path: string }) {
+  if (path.startsWith('/event/')) return <EventDetailsSkeleton />;
+  if (path.startsWith('/listing/')) return <ListingDetailsSkeleton />;
+  if (path.startsWith('/edit-event/')) return <EditEventSkeleton />;
+  if (path.startsWith('/create-') || path.startsWith('/edit-listing/')) return <FormPageSkeleton />;
+  if (path === '/settings') return <SettingsSkeleton />;
+  if (path === '/my-account' || path.startsWith('/u/')) return <AccountSkeleton />;
+  if (path === '/manage-events' || path === '/notifications') {
+    return <div className="mx-auto max-w-md px-4 pt-20"><ManageEventsSkeleton /></div>;
+  }
+  if (path === '/marketplace') {
+    return (
+      <div className="mx-auto grid max-w-md grid-cols-2 gap-3 px-4 pt-20">
+        <GridCardSkeleton /><GridCardSkeleton />
+      </div>
+    );
+  }
+  if (path === '/auth') {
+    return (
+      <div className="mx-auto flex min-h-screen max-w-md items-center px-4">
+        <div className="w-full space-y-4 rounded-3xl bg-parchment p-6">
+          <ShimmerBlock className="h-8 w-2/3" />
+          <ShimmerBlock className="h-12" />
+          <ShimmerBlock className="h-12" />
+          <ShimmerBlock className="h-12 rounded-full" />
+        </div>
+      </div>
+    );
+  }
+  return <CategoryPageSkeleton />;
+}
+
 export default ShimmerBlock;

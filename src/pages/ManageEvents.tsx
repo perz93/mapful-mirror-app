@@ -1,3 +1,4 @@
+import ProgressiveList from '@/components/ProgressiveList';
 import LargeTitle from '@/components/LargeTitle';
 import BackLink from '@/components/BackLink';
 import { useState, useEffect } from 'react';
@@ -93,14 +94,16 @@ const ManageEvents = () => {
             />
           ) : (
             <div className="grid grid-cols-1 gap-3">
-              {events.map((event) => (
-                <ManageEventCard 
-                  key={event.id} 
-                  event={event} 
-                  onDeleted={handleEventDeleted}
-                  onUpdated={handleEventUpdated}
-                />
-              ))}
+              <ProgressiveList items={events} initial={8}>
+                {(event) => (
+                  <ManageEventCard
+                    key={event.id}
+                    event={event}
+                    onDeleted={handleEventDeleted}
+                    onUpdated={handleEventUpdated}
+                  />
+                )}
+              </ProgressiveList>
             </div>
           )}
         </div>
