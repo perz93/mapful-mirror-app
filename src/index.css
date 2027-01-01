@@ -844,7 +844,7 @@ All colors MUST be HSL.
   }
 
   :root {
-    --slide-duration: 360ms;
+    --slide-duration: 300ms;
     --slide-easing: cubic-bezier(.29, .12, .23, 1);
   }
 
