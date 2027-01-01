@@ -37,7 +37,8 @@ export const usePageTransition = (): DisplayedRoute => {
       setShown(previous.current);
     };
 
-    if (!supportsVT || native || navigationType === 'REPLACE' ||
+    const returning = navigationType === 'REPLACE' && location.state?.returning === true;
+    if (!supportsVT || native || (navigationType === 'REPLACE' && !returning) ||
         from.location.pathname === location.pathname ||
         window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       show();
@@ -46,7 +47,7 @@ export const usePageTransition = (): DisplayedRoute => {
 
     // POP covers both Back and Forward. A system swipe already supplies its own motion.
     const root = document.documentElement;
-    root.dataset.nav = navigationType === 'POP' && index < from.index ? 'back' : 'forward';
+    root.dataset.nav = returning || (navigationType === 'POP' && index < from.index) ? 'back' : 'forward';
     let cancelled = false;
     try {
       const transition = document.startViewTransition(() => {

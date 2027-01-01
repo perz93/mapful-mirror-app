@@ -1,15 +1,15 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useBackNavigation } from '@/hooks/useBackNavigation';
 import type { DisplayedRoute } from '@/hooks/usePageTransition';
 import { Map as MapIcon } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 const HomeFab = ({ location, navigationType, index }: DisplayedRoute) => {
-  const navigate = useNavigate();
   const { lang } = useLanguage();
   const stack = useRef<string[]>([]);
   const [mapIndex, setMapIndex] = useState(-1);
   const here = location.pathname;
+  const goHome = useBackNavigation({ destination: mapIndex >= 0 ? mapIndex - index : '/' });
 
   useLayoutEffect(() => {
     // A cancelled transition can skip a render without skipping a history entry.
@@ -22,11 +22,6 @@ const HomeFab = ({ location, navigationType, index }: DisplayedRoute) => {
   if (here === '/' || here === '/auth' || here.startsWith('/legal') || (mapIndex === index - 1 && mapIndex >= 0)) {
     return null;
   }
-
-  const goHome = () => {
-    if (mapIndex >= 0) navigate(mapIndex - index);
-    else navigate('/', { replace: true });
-  };
 
   return (
     <button

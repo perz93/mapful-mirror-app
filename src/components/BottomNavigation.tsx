@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import {
@@ -18,10 +18,11 @@ import { DATE_FILTERS, matchesDateFilter } from '@/lib/dateFilters';
 
 interface BottomNavigationProps {
   className?: string;
+  visible: boolean;
 }
 
 
-const BottomNavigation = ({ className = "" }: BottomNavigationProps) => {
+const BottomNavigation = ({ className = "", visible }: BottomNavigationProps) => {
   const location = useLocation();
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const {
@@ -33,16 +34,19 @@ const BottomNavigation = ({ className = "" }: BottomNavigationProps) => {
   const { data: events } = useEvents();
 
   // Villes où il y a des publications, les plus actives d'abord
-  const cityCounts = new Map<string, number>();
-  const cityPoints = new Map<string, { lat: number; lng: number; n: number }>();
-  for (const ev of events ?? []) {
-    const city = eventCity(ev);
-    if (!city) continue;
-    cityCounts.set(city, (cityCounts.get(city) ?? 0) + 1);
-    const p = cityPoints.get(city) ?? { lat: 0, lng: 0, n: 0 };
-    cityPoints.set(city, { lat: p.lat + Number(ev.latitude), lng: p.lng + Number(ev.longitude), n: p.n + 1 });
-  }
-  const cities = [...cityCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr'));
+  const { cityCounts, cityPoints, cities } = useMemo(() => {
+    const cityCounts = new Map<string, number>();
+    const cityPoints = new Map<string, { lat: number; lng: number; n: number }>();
+    for (const ev of events ?? []) {
+      const city = eventCity(ev);
+      if (!city) continue;
+      cityCounts.set(city, (cityCounts.get(city) ?? 0) + 1);
+      const p = cityPoints.get(city) ?? { lat: 0, lng: 0, n: 0 };
+      cityPoints.set(city, { lat: p.lat + Number(ev.latitude), lng: p.lng + Number(ev.longitude), n: p.n + 1 });
+    }
+    const cities = [...cityCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'fr'));
+    return { cityCounts, cityPoints, cities };
+  }, [events]);
 
   // Les villes les plus actives en pastilles ; les autres via « Autre ville »
   const TOP_CITIES = 4;
@@ -126,7 +130,7 @@ const BottomNavigation = ({ className = "" }: BottomNavigationProps) => {
 
   return (
     <>
-      <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
+      <Dialog open={visible && searchOpen} onOpenChange={setSearchOpen}>
         <DialogContent className="max-w-[90vw] sm:max-w-md mx-auto top-[12%] translate-y-0 sm:top-[50%] sm:translate-y-[-50%] w-[90vw] sm:w-full p-0 rounded-3xl border-0 bg-transparent shadow-none [&>button]:hidden">
           <div className="bg-white rounded-3xl border border-stone-200 overflow-hidden">
             {/* Header */}

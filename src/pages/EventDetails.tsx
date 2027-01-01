@@ -1,3 +1,4 @@
+import { useBackNavigation } from '@/hooks/useBackNavigation';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import OrganizerCard from '@/components/OrganizerCard';
 import { ArrowLeft, MapPin, Share2, Heart, Bell, BellRing, Users, Pencil, CalendarDays, Clock, Ticket } from 'lucide-react';
@@ -29,6 +30,8 @@ import { usePageMeta } from '@/hooks/usePageMeta';
 const EventDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const goBack = useBackNavigation();
+  const returnHome = useBackNavigation({ destination: '/' });
   const { t, lang } = useLanguage();
   const { user } = useAuth();
   const { setRouteDestination } = useSearch();
@@ -152,9 +155,7 @@ const EventDetails = () => {
       <div className="min-h-screen bg-background-light dark:bg-background-dark flex items-center justify-center p-4">
         <div className="text-center">
           <p className="text-stone-600 dark:text-stone-400 mb-4">{t('event.notFound')}</p>
-          <Link to="/">
-            <Button>{t('event.backHome')}</Button>
-          </Link>
+          <Button onClick={returnHome}>{t('event.backHome')}</Button>
         </div>
       </div>
     );
@@ -220,7 +221,7 @@ const EventDetails = () => {
         className="fixed inset-x-0 z-30 mx-auto flex max-w-md items-center justify-between px-4"
         style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
       >
-        <button onClick={() => navigate(-1)} aria-label="Retour" className={`${roundBtn} bg-parchment text-ink`}>
+        <button onClick={goBack} aria-label="Retour" className={`${roundBtn} bg-parchment text-ink`}>
           <ArrowLeft size={20} strokeWidth={1.75} />
         </button>
         <div className="flex gap-2">

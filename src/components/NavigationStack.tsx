@@ -1,7 +1,8 @@
-import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Route, Routes, useLocation, useNavigationType, useRoutes, type RouteObject } from 'react-router-dom';
 import type { DisplayedRoute } from '@/hooks/usePageTransition';
 import { EVENT_CATEGORIES } from '@/lib/eventCategories';
+import { BackRequestContext } from '@/hooks/useBackNavigation';
 import { PageActiveContext } from '@/hooks/usePageMeta';
 import { readStore, writeStore } from '@/lib/navigation';
 import Index from '@/pages/Index';
@@ -19,25 +20,34 @@ interface Stack {
   top: DisplayedRoute;
   below?: DisplayedRoute;
   motion?: 'enter' | 'leave' | 'appear';
+  exitFraction?: number;
 }
 
-function move(previous: Stack, next: DisplayedRoute, native: boolean): Stack {
+interface BackRequest {
+  button?: boolean;
+  native?: boolean;
+  exitFraction?: number;
+}
+
+function move(previous: Stack, next: DisplayedRoute, request: BackRequest): Stack {
   const from = previous.top;
   const path = next.location.pathname;
   const oldPath = from.location.pathname;
   if (path === oldPath) return { top: next, below: previous.motion === 'leave' ? undefined : previous.below };
 
-  const animate = !native && next.navigationType !== 'REPLACE' &&
-    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const back = next.navigationType === 'POP' && next.index < from.index;
-  if (back && animate && canLeave(oldPath) && (path === '/' || covers(path, oldPath))) {
-    return { top: next, below: from, motion: 'leave' };
+  const button = request.button && (back || next.navigationType === 'REPLACE');
+  const animate = !request.native && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // A tapped button belongs to a mounted page. An early system Back can still
+  // be leaving a lazy route whose redirects must never run offscreen.
+  if (animate && (button || (back && canLeave(oldPath)))) {
+    return { top: next, below: from, motion: 'leave', exitFraction: request.exitFraction };
   }
   const slide = oldPath === '/' || covers(oldPath, path);
   return {
     top: next,
     below: covers(oldPath, path) ? from : undefined,
-    motion: animate && path !== '/' ? (slide ? 'enter' : 'appear') : undefined,
+    motion: animate && next.navigationType !== 'REPLACE' && path !== '/' ? (slide ? 'enter' : 'appear') : undefined,
   };
 }
 
@@ -52,12 +62,14 @@ const Page = memo(function Page({ route, routes }: { route: DisplayedRoute; rout
 
 const offsets = new Map(Object.entries(readStore()));
 
-function Screen({ route, routes, motion, active, finish }: {
+function Screen({ route, routes, motion, active, finish, revealing, exitFraction }: {
   route: DisplayedRoute;
   routes: RouteObject[];
   motion?: Stack['motion'];
   active: boolean;
   finish: () => void;
+  revealing: boolean;
+  exitFraction?: number;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -71,8 +83,10 @@ function Screen({ route, routes, motion, active, finish }: {
   }, [preview]);
 
   useLayoutEffect(() => {
-    frame.current!.inert = !active;
-  }, [active]);
+    // The departing surface catches taps only where it still covers the page.
+    frame.current!.inert = !active && motion !== 'leave';
+    scroller.current!.inert = !active;
+  }, [active, motion]);
 
   useLayoutEffect(() => {
     const el = scroller.current!;
@@ -113,6 +127,8 @@ function Screen({ route, routes, motion, active, finish }: {
 
   return (
     <div ref={frame} className="nav-screen" data-motion={motion} data-active={active}
+      data-revealing={revealing || undefined}
+      style={exitFraction ? { '--exit-start': exitFraction } as CSSProperties : undefined}
       aria-hidden={!active}
       onAnimationEnd={event => {
         if (motion && event.target === event.currentTarget) finish();
@@ -139,7 +155,8 @@ function Screen({ route, routes, motion, active, finish }: {
 export default function NavigationStack({ routes }: { routes: RouteObject[] }) {
   const location = useLocation();
   const navigationType = useNavigationType();
-  const native = useRef(false);
+  const request = useRef<BackRequest>({});
+  const requestBack = useCallback(() => { request.current.button = true; }, []);
   const [stack, setStack] = useState<Stack>(() => ({
     top: { location, navigationType, index: window.history.state?.idx ?? 0 },
   }));
@@ -147,25 +164,29 @@ export default function NavigationStack({ routes }: { routes: RouteObject[] }) {
   useLayoutEffect(() => {
     window.history.scrollRestoration = 'manual';
     const onPop = (event: PopStateEvent) => {
-      native.current = !!event.hasUAVisualTransition;
+      request.current.native = !!event.hasUAVisualTransition;
+      if (request.current.native) return;
       const entering = document.querySelector<HTMLElement>('.nav-screen[data-motion="enter"]');
-      if (entering) entering.style.setProperty('--exit-x', entering.getBoundingClientRect().left + 'px');
+      if (entering) {
+        const { left, width } = entering.getBoundingClientRect();
+        request.current.exitFraction = Math.min(1, Math.max(0, left / width));
+      }
     };
     window.addEventListener('popstate', onPop, true);
     return () => window.removeEventListener('popstate', onPop, true);
   }, []);
 
   useLayoutEffect(() => {
-    native.current = false;
+    request.current = {};
     document.documentElement.classList.toggle('nav-pop', navigationType === 'POP');
   }, [location.key, navigationType]);
 
   if (stack.top.location.key !== location.key) {
     const next = { location, navigationType, index: window.history.state?.idx ?? 0 };
-    setStack(move(stack, next, navigationType === 'POP' && native.current));
+    setStack(move(stack, next, request.current));
   }
 
-  const { top, below, motion } = stack;
+  const { top, below, motion, exitFraction } = stack;
   const finish = useCallback(() => setStack(current => {
     if (stack !== current) return current;
     return { top, below: motion === 'leave' ? undefined : below };
@@ -173,7 +194,7 @@ export default function NavigationStack({ routes }: { routes: RouteObject[] }) {
   useLayoutEffect(() => {
     if (!motion) return;
     // animationend may be skipped if the OS changes the motion preference mid-flight.
-    const timer = window.setTimeout(finish, 450);
+    const timer = window.setTimeout(finish, 600);
     return () => window.clearTimeout(timer);
   }, [finish, motion]);
 
@@ -186,20 +207,22 @@ export default function NavigationStack({ routes }: { routes: RouteObject[] }) {
   const home = top.location.pathname === '/';
   // Moving a live scroller to a new DOM position resets scrollTop in some browsers.
   const screens = motion === 'leave' ? [top, below] : [below, top];
+  const revealing = motion === 'leave' && !exitFraction;
   const mapVisible = home || (motion === 'enter' && !below);
   return (
-    <>
+    <BackRequestContext.Provider value={requestBack}>
       <Routes location="/">
-        <Route path="/" element={<Index active={home} visible={mapVisible} />} />
+        <Route path="/" element={<Index active={home} visible={mapVisible} revealing={home && revealing} />} />
       </Routes>
       {screens.map(route => {
         if (!route || route.location.pathname === '/') return null;
         const active = route === top;
         const moving = active ? motion !== 'leave' : motion === 'leave';
         return <Screen key={route.location.pathname} route={route} routes={routes} active={active}
-          motion={moving ? motion : undefined} finish={finish} />;
+          motion={moving ? motion : undefined} finish={finish}
+          revealing={active && revealing} exitFraction={active ? undefined : exitFraction} />;
       })}
       <HomeFab {...top} />
-    </>
+    </BackRequestContext.Provider>
   );
 }

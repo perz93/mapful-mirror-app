@@ -1,4 +1,5 @@
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useBackNavigation } from '@/hooks/useBackNavigation';
+import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ArrowLeft, Share2, Pencil } from 'lucide-react';
@@ -54,7 +55,7 @@ const hasContact = (c: Partial<ProfileEvent>) =>
 /** Profil public « affiche » d'un organisateur ou d'un vendeur. */
 const PublicProfile = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const goBack = useBackNavigation();
   const { lang, t } = useLanguage();
   const fr = lang === 'fr';
 
@@ -148,7 +149,7 @@ const PublicProfile = () => {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas p-6 text-center">
         <p className="text-lg font-medium text-ink">{fr ? 'Profil introuvable' : 'Profile not found'}</p>
-        <button onClick={() => navigate(-1)} className="h-11 rounded-full bg-ink px-5 text-sm font-medium text-parchment">
+        <button onClick={goBack} className="h-11 rounded-full bg-ink px-5 text-sm font-medium text-parchment">
           {fr ? 'Retour' : 'Back'}
         </button>
       </div>
@@ -193,7 +194,7 @@ const PublicProfile = () => {
           className="fixed inset-x-0 z-30 mx-auto flex max-w-md items-center justify-between px-4"
           style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
         >
-          <button onClick={() => navigate(-1)} aria-label={fr ? 'Retour' : 'Back'} className={roundBtn}>
+          <button onClick={goBack} aria-label={fr ? 'Retour' : 'Back'} className={roundBtn}>
             <ArrowLeft size={20} strokeWidth={1.75} />
           </button>
           <button onClick={handleShare} aria-label={t('event.share')} className={roundBtn}>

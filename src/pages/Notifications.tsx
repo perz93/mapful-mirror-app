@@ -1,3 +1,4 @@
+import { useBackNavigation } from '@/hooks/useBackNavigation';
 import { useState } from 'react';
 import LargeTitle from '@/components/LargeTitle';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -41,12 +42,7 @@ const Notifications = () => {
   const location = useLocation();
   const { user } = useAuth();
 
-  // Retour fiable : page précédente de l'app si elle existe, sinon la carte
-  // (ouverture depuis une notification push = pas d'historique).
-  const goBack = () => {
-    if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
-    else navigate('/', { replace: true });
-  };
+  const goBack = useBackNavigation({ fallback: '/' });
 
   // Un tap ouvre la carte pour lire tout le message ; le lien éventuel
   // (événement…) est proposé dans la carte ouverte.

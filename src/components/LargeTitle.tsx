@@ -1,8 +1,8 @@
+import { useBackNavigation } from '@/hooks/useBackNavigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import BackLink from '@/components/BackLink';
 import { createPortal } from 'react-dom';
 import { isStandalone } from './InstallGuide';
-import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 
 interface LargeTitleProps {
@@ -27,7 +27,7 @@ const LargeTitle = ({ children, className = '', compactTitle, backTo, right }: L
   // Pas de fondu à l'ouverture de la page (retour arrière avec la position
   // retrouvée) : la barre est déjà là, comme dans les apps natives.
   const [animate, setAnimate] = useState(false);
-  const navigate = useNavigate();
+  const goBack = useBackNavigation();
 
   useEffect(() => {
     const t = window.setTimeout(() => setAnimate(true), 600);
@@ -66,7 +66,7 @@ const LargeTitle = ({ children, className = '', compactTitle, backTo, right }: L
             <ArrowLeft size={20} strokeWidth={1.75} />
           </BackLink>
         ) : (
-          <button type="button" onClick={() => navigate(-1)} aria-label="Retour" tabIndex={collapsed ? 0 : -1} className={backClass}>
+          <button type="button" onClick={goBack} aria-label="Retour" tabIndex={collapsed ? 0 : -1} className={backClass}>
             <ArrowLeft size={20} strokeWidth={1.75} />
           </button>
         )}

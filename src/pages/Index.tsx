@@ -8,7 +8,7 @@ import Landing from "@/pages/Landing";
 import { isStandalone } from "@/components/InstallGuide";
 
 // Navigateur : page vitrine qui pousse à installer. App installée : la carte.
-const Index = ({ active, visible = active }: { active: boolean; visible?: boolean }) => {
+const Index = ({ active, visible = active, revealing }: { active: boolean; visible?: boolean; revealing?: boolean }) => {
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (root.current) root.current.inert = !active;
@@ -25,11 +25,12 @@ const Index = ({ active, visible = active }: { active: boolean; visible?: boolea
     <div
       ref={root}
       aria-hidden={!active}
-      className={`mx-auto flex h-screen max-w-md flex-col overflow-hidden bg-background ${
-        visible ? "relative isolate" : "invisible pointer-events-none fixed inset-0 isolate"
-      }`}
+      data-revealing={revealing || undefined}
+      className={`fixed inset-0 isolate overflow-hidden bg-background ${visible ? '' : 'invisible pointer-events-none'}`}
     >
-      <MapContent visible={visible} />
+      <div className="mx-auto flex h-full max-w-md flex-col">
+        <MapContent visible={visible} />
+      </div>
     </div>
   );
 };
@@ -49,7 +50,7 @@ const MapContent = memo(function MapContent({ visible }: { visible: boolean }) {
           </>
         )}
       </div>
-      {visible && <BottomNavigation className="my-0 py-0 pb-0 pt-[4px]" />}
+      <BottomNavigation visible={visible} className="my-0 py-0 pb-0 pt-[4px]" />
     </>
   );
 });

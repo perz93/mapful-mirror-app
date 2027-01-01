@@ -1,5 +1,6 @@
+import { useBackNavigation } from '@/hooks/useBackNavigation';
 import { useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { ArrowLeft, Tag, Share2, Pencil, MapPin, Banknote } from 'lucide-react';
@@ -25,7 +26,8 @@ const priceTypeLabels: Record<string, Record<string, string>> = {
 
 const ListingDetails = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const returnToMarket = useBackNavigation({ destination: '/marketplace' });
+  const goBack = useBackNavigation();
   const { t, lang } = useLanguage();
   const { user } = useAuth();
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -103,7 +105,7 @@ const ListingDetails = () => {
           <Tag size={48} className="text-stone-300" />
           <p className="text-stone-600">{lang === 'fr' ? 'Annonce introuvable' : 'Listing not found'}</p>
           <button
-            onClick={() => navigate('/marketplace')}
+            onClick={returnToMarket}
             className="inline-flex items-center h-12 px-6 rounded-full bg-lime text-ink text-[15px] font-medium hover:bg-lime-deep transition-colors active:scale-[0.98]"
           >
             {lang === 'fr' ? 'Retour au marketplace' : 'Back to marketplace'}
@@ -141,7 +143,7 @@ const ListingDetails = () => {
             style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <button onClick={() => navigate(-1)} aria-label="Retour" className={`${roundBtn} bg-parchment text-ink`}>
+            <button onClick={goBack} aria-label="Retour" className={`${roundBtn} bg-parchment text-ink`}>
               <ArrowLeft size={20} strokeWidth={1.75} />
             </button>
             <button onClick={handleShare} aria-label={t('event.share')} className={`${roundBtn} bg-parchment text-ink`}>
